@@ -28,13 +28,18 @@ function newCode() {
   return c;
 }
 
+function viewFor(room, token) {
+  const seat = room.tokens.get(token);
+  const v = room.game.view(seat);
+  v.room = room.code;
+  v.host = room.host === token;
+  v.mySeat = seat;
+  return v;
+}
+
 function broadcast(room) {
   for (const [token, set] of room.streams) {
-    const seat = room.tokens.get(token);
-    const v = room.game.view(seat);
-    v.room = room.code;
-    v.host = room.host === token;
-    v.mySeat = seat;
+    const v = viewFor(room, token);
     const data = `data: ${JSON.stringify(v)}\n\n`;
     for (const res of set) res.write(data);
   }
@@ -87,17 +92,25 @@ const cleanName = (n) => String(n || '').trim().slice(0, 16) || 'Joueur';
 async function api(req, res, url) {
   if (url.pathname === '/api/info') return json(res, 200, { urls: lanUrls(), port: PORT });
 
+  if (url.pathname === '/api/state') { // secours si le temps réel (SSE) est bloqué
+    const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
+    const token = url.searchParams.get('token');
+    if (!room || !room.tokens.has(token)) return json(res, 404, { error: 'Partie ou joueur introuvable' });
+    res.setHeader('Cache-Control', 'no-store');
+    return json(res, 200, viewFor(room, token));
+  }
+
   if (url.pathname === '/api/events') {
     const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
     const token = url.searchParams.get('token');
     if (!room || !room.tokens.has(token)) return json(res, 404, { error: 'Partie ou joueur introuvable' });
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write(': ok\n\n');
     if (!room.streams.has(token)) room.streams.set(token, new Set());
     room.streams.get(token).add(res);
     setConnected(room, token);
     broadcast(room);
-    const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+    const ping = setInterval(() => res.write('data: ping\n\n'), 15000);
     req.on('close', () => {
       clearInterval(ping);
       room.streams.get(token)?.delete(res);

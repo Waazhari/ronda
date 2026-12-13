@@ -62,31 +62,61 @@ function saveSession(s) {
   session = s;
   if (s) localStorage.setItem('ronda-session', JSON.stringify(s)); else localStorage.removeItem('ronda-session');
 }
-function connect() {
+let poll = null;
+let lastSse = 0;        // dernier message temps réel reçu
+let lastJson = '';
+function applyState(ns, raw) {
+  if (raw === lastJson) return;   // rien de nouveau
+  lastJson = raw;
+  const la = ns.lastAction;
+  if (lastActionN !== undefined && la && la.n !== lastActionN && (la.level > 0 || la.captured.length)) startAnim(la);
+  lastActionN = la ? la.n : null;
+  S = ns; render();
+}
+function stopConn() {
   if (es) es.close();
+  es = null;
+  clearInterval(poll); poll = null;
+}
+function backHome(msg) {
+  stopConn();
+  saveSession(null);
+  S = null; lastLogSeen = null; lastActionN = undefined; lastJson = ''; connErrors = 0;
+  history.replaceState(null, '', location.pathname);
+  params.delete('room');
+  if (msg) toast(msg, 'err');
+  renderHome();
+}
+async function fetchState() {
+  if (!session) return;
+  try {
+    const r = await fetch(`/api/state?room=${encodeURIComponent(session.room)}&token=${encodeURIComponent(session.token)}`, { cache: 'no-store' });
+    if (r.status === 404) return backHome("Cette partie n'existe plus (le serveur a redémarré). Crée une nouvelle partie.");
+    if (!r.ok) throw new Error();
+    const raw = await r.text();
+    if (connErrors) { connErrors = 0; lastJson = ''; }
+    applyState(JSON.parse(raw), raw);
+  } catch { connErrors++; render(); }
+}
+function connect() {
+  stopConn();
   history.replaceState(null, '', `?room=${session.room}`);
+  lastSse = 0;
+  fetchState();   // affichage immédiat, même si le temps réel tarde
   es = new EventSource(`/api/events?room=${encodeURIComponent(session.room)}&token=${encodeURIComponent(session.token)}`);
   es.onmessage = (ev) => {
+    lastSse = Date.now();
+    if (ev.data === 'ping') return;
     connErrors = 0;
-    const ns = JSON.parse(ev.data);
-    const la = ns.lastAction;
-    if (lastActionN !== undefined && la && la.n !== lastActionN && (la.level > 0 || la.captured.length)) startAnim(la);
-    lastActionN = la ? la.n : null;
-    S = ns; render();
+    applyState(JSON.parse(ev.data), ev.data);
   };
-  es.onerror = () => {
-    connErrors++;
-    render();
-    if (connErrors > 4 && !S) { es.close(); es = null; saveSession(null); S = null; toast('Partie introuvable (le serveur a peut-être redémarré).', 'err'); renderHome(); }
-  };
+  es.onerror = () => { fetchState(); };
+  // secours : si le temps réel ne passe pas, on interroge le serveur toutes les 2 s
+  poll = setInterval(() => { if (!lastSse || Date.now() - lastSse > 25000) fetchState(); }, 2000);
 }
 function leave() {
   if (!confirm('Quitter la partie ?')) return;
-  if (es) es.close();
-  es = null; S = null; lastLogSeen = null;
-  saveSession(null);
-  history.replaceState(null, '', location.pathname);
-  renderHome();
+  backHome();
 }
 
 // ---------------- toasts ----------------
@@ -146,7 +176,7 @@ function renderHome(err) {
   $app.innerHTML = `
   <div class="panel">
     <h1>🃏 Ronda</h1>
-    <p class="sub">Entre amis, sur le même WiFi</p>
+    <p class="sub">Entre amis, sur téléphone</p>
     <div class="field"><label>Ton prénom</label><input id="name" maxlength="16" value="${esc(name)}" placeholder="ex. Karim"></div>
     ${room ? '' : `
     <div class="field"><label>Nombre de joueurs</label>
@@ -415,7 +445,11 @@ function modalHTML() {
 
 function render() {
   if (!session) return renderHome();
-  if (!S) { $app.innerHTML = '<div class="panel"><h1>🃏</h1><p class="sub">Connexion…</p></div>'; return; }
+  if (!S) {
+    $app.innerHTML = '<div class="panel"><h1>🃏</h1><p class="sub">Connexion…</p><p style="text-align:center"><button class="secondary" id="gohome">Retour à l\'accueil</button></p></div>';
+    document.getElementById('gohome').onclick = () => backHome();
+    return;
+  }
   processLog();
   if (S.phase === 'lobby') renderLobby(); else renderGame();
 }
