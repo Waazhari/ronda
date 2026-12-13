@@ -64,8 +64,14 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
 { // le reste du tapis va au joueur du dernier pli
   const g = setup(2); g.phase = 'play'; g.dealer = 1; g.turn = 0; g.deck = [];
   g.table = [C(3), C(6)]; g.players[0].hand = [C(3,'c')]; g.players[1].hand = [C(12,'c')];
+  g.handPts = [{}, {}];
   g.play(0, '3-c'); g.play(1, '12-c');
-  assert.strictEqual(g.phase, 'handEnd'); assert.deepStrictEqual(g.summary.rest, { count: 2, seat: 0 });
+  assert.strictEqual(g.phase, 'handEnd');
+  assert.strictEqual(g.summary.rest.count, 2); assert.strictEqual(g.summary.rest.seat, 0);
+  assert.deepStrictEqual(g.summary.rest.cards.map((c) => c.v), [6, 12]);
+  // bilan : le donneur (siège 1) n'a rien ramassé → pénalité de 5 pour l'équipe 0, il redistribue
+  assert.strictEqual(g.summary.dealerLast.outcome, 'rien'); assert.strictEqual(g.summary.sameDealer, true);
+  assert.strictEqual(g.summary.handPts[0].dernier, 5);
   assert.deepStrictEqual(g.piles, [4, 0]);
 }
 // --- simulations aléatoires ---
@@ -80,6 +86,10 @@ for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
     else if (g.phase === 'handEnd') {
       hands++;
       assert.strictEqual(g.summary.piles[0] + g.summary.piles[1], 40, 'total cartes = 40');
+      for (const t of [0, 1]) {
+        const sum = Object.entries(g.summary.handPts[t]).filter(([k]) => k !== 'perdus').reduce((x, [, y]) => x + y, 0);
+        assert.strictEqual(g.summary.startScores[t] + sum, g.summary.scores[t], 'bilan = écart de score');
+      }
       g.proceed();
     } else if (g.phase === 'announce') {
       for (let s = 0; s < n; s++) if (!g.announces[s] && g.phase === 'announce') {

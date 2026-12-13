@@ -132,7 +132,7 @@ function toast(msg, cls = '') {
 function processLog() {
   if (!S) return;
   const maxN = S.log.length ? S.log[S.log.length - 1].n : 0;
-  if (lastLogSeen == null) { lastLogSeen = maxN; return; }
+  if (lastLogSeen == null || S.phase === 'handEnd') { lastLogSeen = maxN; return; } // le bilan affiche déjà tout
   for (const l of S.log) if (l.n > lastLogSeen && l.big && !(l.kind === 'points' && /unt|10 points/.test(l.reason || ''))) {
     let msg = l.text;
     if (l.kind === 'points') {
@@ -421,13 +421,47 @@ function modalHTML() {
     </div></div>`;
   }
   if (S.phase === 'handEnd') {
-    const nd = S.summary.nextDealer;
+    const sm = S.summary;
+    const nd = sm.nextDealer;
     const canGo = S.me === nd || S.host;
-    return `<div class="overlay"><div class="modal"><h2>Fin de la donne</h2>
-      <table><tr><td></td><td>Cartes</td><td>Points</td></tr>
-      ${[0, 1].map((t) => `<tr><td style="text-align:left">${esc(S.teamNames[t])}</td><td>${S.summary.piles[t]}</td><td><b>${S.scores[t]}</b></td></tr>`).join('')}</table>
-      ${S.summary.rest ? `<p class="muted">Reste du tapis (${S.summary.rest.count} carte(s)) → <b>${nameOf(S.summary.rest.seat)}</b>, dernier pli</p>` : ''}
-      <p class="muted">Prochain donneur : <b>${nameOf(nd)}</b></p>
+    const T = (t) => esc(shortTeam(t));
+    const mini = (cards) => `<span class="mini">${cards.map((c) => cardHTML(c)).join('')}</span>`;
+    // dernière carte du donneur
+    let dl = '';
+    if (sm.dealerLast) {
+      const d = sm.dealerLast, dt = d.seat % 2, opp = 1 - dt, who = nameOf(d.seat);
+      const out = {
+        rien: `❌ <b>${who}</b> n'a rien ramassé avec sa dernière carte → <b class="neg">pénalité : +5 pour ${T(opp)}</b>. ${who} redistribue.`,
+        as: `❌ <b>${who}</b> a ramassé avec un <b>As</b> → <b class="neg">pénalité : +5 pour ${T(opp)}</b>. ${who} redistribue.`,
+        rey: `⭐ <b>${who}</b> a ramassé avec un <b>Rey</b> → <b class="pos">bonus : +5 pour ${T(dt)}</b>. La donne passe à ${nameOf(nd)}.`,
+        ok: `✅ <b>${who}</b> a ramassé ${d.count} carte(s) → pas de pénalité. La donne passe à ${nameOf(nd)}.`,
+      }[d.outcome];
+      dl = `<div class="bl"><h3>Dernière carte du donneur</h3><div class="blrow">${mini([d.card])}<p>${out}</p></div></div>`;
+    }
+    // reste du tapis
+    const rest = sm.rest
+      ? `<div class="blrow">${mini(sm.rest.cards || [])}<p><b>${sm.rest.count}</b> carte(s) restée(s) sur le tapis → <b>${nameOf(sm.rest.seat)}</b>${S.numPlayers === 4 ? ` (${T(sm.rest.seat % 2)})` : ''}, qui a fait le dernier pli.</p></div>`
+      : '<p>Aucune carte restée sur le tapis.</p>';
+    // comptage
+    const [a, b] = sm.piles;
+    const cnt = a > 20 ? `→ <b class="pos">+${a - 20} pour ${T(0)}</b>` : b > 20 ? `→ <b class="pos">+${b - 20} pour ${T(1)}</b>` : '→ 20 partout : personne ne marque.';
+    // points de la donne par catégorie
+    const CATS = [['annonces', 'Annonces (Ronda, Tringla)'], ['bunt', 'Bunt (1, 5, 10)'], ['missa', 'Missa'], ['penalites', "Pénalités de l'adversaire"], ['dernier', 'Dernière carte du donneur'], ['cartes', 'Cartes ramassées']];
+    const hp = sm.handPts || [{}, {}];
+    const rows = CATS.filter(([k]) => hp[0][k] || hp[1][k]).map(([k, l]) => `<tr><td>${l}</td><td>${hp[0][k] ? '+' + hp[0][k] : '–'}</td><td>${hp[1][k] ? '+' + hp[1][k] : '–'}</td></tr>`).join('');
+    const tot = (t) => CATS.reduce((x, [k]) => x + (hp[t][k] || 0), 0);
+    const lost = [0, 1].filter((t) => hp[t].perdus).map((t) => `${T(t)} : ${hp[t].perdus} pt(s) non compté(s), car le dernier point d'un set doit être un bunt.`).join('<br>');
+    return `<div class="overlay"><div class="modal bilan"><h2>Bilan de la donne</h2>
+      ${dl}
+      <div class="bl"><h3>Reste du tapis</h3>${rest}</div>
+      <div class="bl"><h3>Cartes ramassées</h3><p>${T(0)} : <b>${a}</b> · ${T(1)} : <b>${b}</b> ${cnt}</p></div>
+      <div class="bl"><h3>Points gagnés pendant cette donne</h3>
+        <table><tr><th></th><th>${T(0)}</th><th>${T(1)}</th></tr>${rows || '<tr><td colspan="3">Aucun point</td></tr>'}
+        <tr class="tot"><td>Total</td><td>+${tot(0)}</td><td>+${tot(1)}</td></tr>
+        <tr class="tot"><td>Score</td><td>${sm.startScores ? sm.startScores[0] + ' → ' : ''}<b>${S.scores[0]}</b> / ${S.target}</td><td>${sm.startScores ? sm.startScores[1] + ' → ' : ''}<b>${S.scores[1]}</b> / ${S.target}</td></tr></table>
+        ${lost ? `<p class="muted">${lost}</p>` : ''}
+      </div>
+      <p class="muted">Prochain donneur : <b>${nameOf(nd)}</b>${sm.sameDealer ? ' (redistribue après la pénalité)' : ''}</p>
       ${canGo ? '<button id="proceed">Distribuer</button>' : `<p class="muted">En attente de ${nameOf(nd)}…</p>`}
       <p><button class="secondary" onclick="logOpen=true;render()">Voir le journal</button></p>
     </div></div>`;

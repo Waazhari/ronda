@@ -63,6 +63,13 @@ Quelques points du règlement étaient ouverts ; voici ce qui a été retenu (fa
 - Chaque prise est montrée sur le tapis avant de disparaître : les cartes ramassées s'illuminent une par une, dans l'ordre (paire, puis la suite 3, 4, 5…), pour que tout le monde suive.
 - **Bunt** : les deux cartes s'affichent avec un éclair ⚡ ; **5** : deux éclairs ; **10** : trois éclairs et un grand flash. **Missa** : un balai 🧹 passe sur le tapis.
 
+## Bilan de fin de donne
+Quand les 40 cartes sont jouées, un écran « Bilan de la donne » montre à tous :
+- la dernière carte du donneur et le résultat (pénalité s'il ne ramasse rien ou ramasse avec un As, bonus avec un Rey, sinon rien) et qui distribue ensuite ;
+- les cartes restées sur le tapis et le joueur qui les prend (dernier pli) ;
+- le nombre de cartes ramassées par chaque camp et les points qu'il rapporte ;
+- les points gagnés pendant la donne, par catégorie (annonces, bunt, missa, pénalités, dernière carte, cartes), et le score avant → après.
+
 ## Règles dans le jeu
 Un bouton « 📖 règles » (accueil, salon et pendant la partie) affiche les règles en français, anglais, roumain et arabe. La langue choisie est mémorisée.
 

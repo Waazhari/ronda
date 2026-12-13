@@ -84,6 +84,13 @@ class RondaGame {
     let capped = false;
     if (!bunt && after >= this.target) { after = this.target - 1; capped = true; }
     this.scores[team] = after;
+    if (this.handPts) {
+      const r = reason;
+      const cat = /bunt/i.test(r) ? 'bunt' : /^Missa/.test(r) ? 'missa' : /dernière carte du donneur|dernière paire avec un Rey/.test(r) ? 'dernier'
+        : /^pénalité/.test(r) ? 'penalites' : /cartes ramassées/.test(r) ? 'cartes' : 'annonces';
+      this.handPts[team][cat] = (this.handPts[team][cat] || 0) + (after - before);
+      if (capped) this.handPts[team].perdus = (this.handPts[team].perdus || 0) + (before + pts - after);
+    }
     let txt = `+${pts} ${this.teamName(team)} : ${reason}`;
     if (capped) txt += ` (plafonné à ${after} : le point final doit être un bunt)`;
     this.addLog(txt, 'points', { team, pts, reason, big: pts >= 5 || bunt });
@@ -125,6 +132,9 @@ class RondaGame {
     this.lastCaptureTeam = null;
     this.lastCaptureSeat = null;
     this.restOfTable = null;
+    this.dealerLast = null;
+    this.handPts = [{}, {}];
+    this.handStartScores = [...this.scores];
     this.dealsDone = 0;
     this.summary = null;
     for (const p of this.players) p.hand = [];
@@ -257,6 +267,7 @@ class RondaGame {
     if (lastCardOfHand) {
       // Dernière carte du donneur
       let nextDealer;
+      this.dealerLast = { seat, card, took, count: took ? captured.length + 1 : 0, outcome: !took ? 'rien' : v === 1 ? 'as' : v === 12 ? 'rey' : 'ok' };
       if (!took || v === 1) {
         this.addLog(`${this.pname(seat)} (donneur) ${!took ? "n'a pas fait de paire avec sa dernière carte" : 'a fait sa dernière paire avec un As'} : pénalité !`, 'penalty', { big: true });
         this.addPoints(1 - team, 5, 'pénalité dernière carte du donneur');
@@ -278,8 +289,8 @@ class RondaGame {
     if (this.table.length) {
       const who = this.lastCaptureSeat != null ? this.lastCaptureSeat : this.dealer;
       const t = this.team(who);
-      this.restOfTable = { count: this.table.length, seat: who };
-      this.addLog(`${this.pname(who)} a fait le dernier pli : il remporte le reste du tapis (${this.table.length} carte(s)).`, 'big', { big: true });
+      this.restOfTable = { count: this.table.length, seat: who, cards: [...this.table] };
+      this.addLog(`${this.pname(who)} a fait le dernier pli et remporte le reste du tapis (${this.table.length} carte(s)).`, 'big', { big: true });
       this.piles[t] += this.table.length;
       this.table = [];
     }
@@ -288,7 +299,11 @@ class RondaGame {
     const half = 20;
     if (a > half) this.addPoints(0, a - half, `${a} cartes ramassées`);
     else if (b > half) this.addPoints(1, b - half, `${b} cartes ramassées`);
-    this.summary = { piles: [a, b], nextDealer, rest: this.restOfTable || null };
+    this.summary = {
+      piles: [a, b], nextDealer, rest: this.restOfTable || null, dealerLast: this.dealerLast,
+      handPts: this.handPts, startScores: this.handStartScores, scores: [...this.scores],
+      dealer: this.dealer, sameDealer: nextDealer === this.dealer,
+    };
     this.nextDealer = nextDealer;
     if (this.phase === 'play') this.phase = 'handEnd';
   }

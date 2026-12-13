@@ -281,3 +281,20 @@ details.rules summary { cursor: pointer; font-weight: 700; }
 .card .num.n-espadas { color: #0d47a1; border: 2px solid #1e5aa8; }
 .card .num.n-bastos { color: #1b5e20; border: 2px solid #2e7d32; }
 .card.taken .num { z-index: 1; }
+
+/* ---------- bilan de fin de donne ---------- */
+.modal.bilan { text-align: start; max-width: 480px; }
+.modal.bilan h2 { text-align: center; }
+.bilan .bl { border-top: 1px solid #e5dcc3; padding: .5rem 0; }
+.bilan h3 { margin: 0 0 .3rem; font-size: .95rem; color: #7a4f12; }
+.bilan p { margin: .2rem 0; font-size: .9rem; line-height: 1.4; }
+.bilan .blrow { display: flex; gap: .6rem; align-items: center; }
+.bilan .mini { display: flex; gap: 3px; flex-wrap: wrap; flex: none; max-width: 55%; }
+.bilan .mini .card { --cw: 34px; }
+.bilan .pos { color: #1b7a35; }
+.bilan .neg { color: #b71c1c; }
+.bilan table { font-size: .85rem; }
+.bilan th { font-size: .8rem; text-align: center; padding: .2rem; }
+.bilan td:not(:first-child) { text-align: center; white-space: nowrap; }
+.bilan tr.tot td { font-weight: 700; border-top: 2px solid #d8cdb0; }
+.bilan button { display: block; margin: .4rem auto; }
