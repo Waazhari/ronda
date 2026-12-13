@@ -79,7 +79,7 @@ function readBody(req) {
 
 function joinRoom(room, name) {
   const seat = room.game.players.findIndex((p) => !p);
-  if (room.game.phase !== 'lobby' || seat < 0) throw new Error('La partie est complète ou déjà commencée');
+  if (room.game.phase !== 'lobby' || seat < 0) throw new Error('e.full');
   const token = crypto.randomBytes(16).toString('hex');
   room.game.players[seat] = { name, hand: [], connected: false };
   room.tokens.set(token, seat);
@@ -95,7 +95,7 @@ async function api(req, res, url) {
   if (url.pathname === '/api/state') { // secours si le temps réel (SSE) est bloqué
     const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
     const token = url.searchParams.get('token');
-    if (!room || !room.tokens.has(token)) return json(res, 404, { error: 'Partie ou joueur introuvable' });
+    if (!room || !room.tokens.has(token)) return json(res, 404, { error: 'e.notFound' });
     res.setHeader('Cache-Control', 'no-store');
     return json(res, 200, viewFor(room, token));
   }
@@ -103,7 +103,7 @@ async function api(req, res, url) {
   if (url.pathname === '/api/events') {
     const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
     const token = url.searchParams.get('token');
-    if (!room || !room.tokens.has(token)) return json(res, 404, { error: 'Partie ou joueur introuvable' });
+    if (!room || !room.tokens.has(token)) return json(res, 404, { error: 'e.notFound' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write(': ok\n\n');
     if (!room.streams.has(token)) room.streams.set(token, new Set());
@@ -120,9 +120,9 @@ async function api(req, res, url) {
     return;
   }
 
-  if (req.method !== 'POST') return json(res, 405, { error: 'POST attendu' });
+  if (req.method !== 'POST') return json(res, 405, { error: 'e.generic' });
   let body;
-  try { body = await readBody(req); } catch { return json(res, 400, { error: 'JSON invalide' }); }
+  try { body = await readBody(req); } catch { return json(res, 400, { error: 'e.generic' }); }
 
   try {
     if (url.pathname === '/api/create') {
@@ -142,39 +142,39 @@ async function api(req, res, url) {
     }
     if (url.pathname === '/api/join') {
       const room = rooms.get(String(body.room || '').toUpperCase().trim());
-      if (!room) return json(res, 404, { error: 'Code de partie inconnu' });
+      if (!room) return json(res, 404, { error: 'e.badCode' });
       const token = joinRoom(room, cleanName(body.name));
       broadcast(room);
       return json(res, 200, { room: room.code, token });
     }
     if (url.pathname === '/api/action') {
       const room = rooms.get(String(body.room || '').toUpperCase());
-      if (!room || !room.tokens.has(body.token)) return json(res, 404, { error: 'Partie ou joueur introuvable' });
+      if (!room || !room.tokens.has(body.token)) return json(res, 404, { error: 'e.notFound' });
       const seat = room.tokens.get(body.token);
       const g = room.game;
       switch (body.type) {
         case 'seat': { // changer de place dans le salon
           const to = Number(body.seat);
-          if (g.phase !== 'lobby' || !(to >= 0 && to < g.numPlayers) || g.players[to]) throw new Error('Place indisponible');
+          if (g.phase !== 'lobby' || !(to >= 0 && to < g.numPlayers) || g.players[to]) throw new Error('e.seat');
           g.players[to] = g.players[seat];
           g.players[seat] = null;
           room.tokens.set(body.token, to);
           break;
         }
         case 'start':
-          if (room.host !== body.token) throw new Error("Seul l'hôte peut lancer la partie");
+          if (room.host !== body.token) throw new Error('e.hostOnly');
           g.start();
           break;
         case 'proceed':
           if (g.phase === 'draw' || g.phase === 'handEnd') {
             const d = g.phase === 'handEnd' ? g.nextDealer : g.dealer;
-            if (seat !== d && room.host !== body.token) throw new Error('Le donneur doit distribuer');
+            if (seat !== d && room.host !== body.token) throw new Error('e.dealerOnly');
           }
           g.proceed();
           break;
         case 'announce': g.announce(seat, body.claim); break;
         case 'play': g.play(seat, body.cardId); break;
-        default: throw new Error('Action inconnue');
+        default: throw new Error('e.unknown');
       }
       broadcast(room);
       return json(res, 200, { ok: true });
@@ -182,7 +182,7 @@ async function api(req, res, url) {
   } catch (e) {
     return json(res, 400, { error: e.message });
   }
-  return json(res, 404, { error: 'Introuvable' });
+  return json(res, 404, { error: 'e.notFound' });
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };

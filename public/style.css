@@ -298,3 +298,12 @@ details.rules summary { cursor: pointer; font-weight: 700; }
 .bilan td:not(:first-child) { text-align: center; white-space: nowrap; }
 .bilan tr.tot td { font-weight: 700; border-top: 2px solid #d8cdb0; }
 .bilan button { display: block; margin: .4rem auto; }
+
+/* ---- langue ---- */
+.langrow { text-align: right; margin-bottom: -.4rem; }
+.langsel { background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: .3em .4em; font-size: .9rem; }
+.langsel.mini { font-size: .7rem; padding: .1em .2em; margin-top: .2em; }
+.langsel option { color: #000; }
+body.rtl .panel, body.rtl .modal, body.rtl .logpanel, body.rtl .toast, body.rtl .prompt, body.rtl .center-info, body.rtl .badge, body.rtl .bunt-lbl { direction: rtl; }
+body.rtl .langrow { text-align: left; }
+body.rtl .row input#code { direction: ltr; }

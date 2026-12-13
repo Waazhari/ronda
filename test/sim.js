@@ -37,7 +37,8 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   g.dealHands = g.players.map((p) => [...p.hand]);
   g.announce(0, 'ronda'); g.announce(1, 'ronda'); g.announce(2, 'tringla'); g.announce(3, 'ronda');
   assert.deepStrictEqual(g.scores, [0, 0], 'rien avant la fin de la distribution'); assert.strictEqual(g.phase, 'play');
-  assert.ok(!g.log.some((l) => /Dos|Rey|Tres|Caballo/.test(l.text)), 'valeurs cachées');
+  const ann = g.log.filter((l) => l.key === 'announces'); assert.strictEqual(ann.length, 1);
+  assert.ok(!/"v"/.test(JSON.stringify(ann)), 'valeurs cachées');
   g.resolveAnnounces();
   assert.deepStrictEqual(g.scores, [8, 0]);
   // oubli → pénalité 5
@@ -57,8 +58,8 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   f.announce(0, 'ronda2'); f.announce(1, 'rien'); f.resolveAnnounces(); assert.deepStrictEqual(f.scores, [0, 5]);
 }
 { // plafond : le dernier point doit être un bunt
-  const g = setup(2); g.scores = [19, 0]; g.phase = 'play'; g.addPoints(0, 3, 'missa'); assert.strictEqual(g.scores[0], 19);
-  g.addPoints(0, 1, 'bunt', true); assert.strictEqual(g.phase, 'setEnd'); assert.deepStrictEqual(g.setsWon, [1, 0]);
+  const g = setup(2); g.scores = [19, 0]; g.phase = 'play'; g.addPoints(0, 3, { cat: 'missa', key: 'missa' }); assert.strictEqual(g.scores[0], 19);
+  g.addPoints(0, 1, { cat: 'bunt', key: 'bunt1' }, true); assert.strictEqual(g.phase, 'setEnd'); assert.deepStrictEqual(g.setsWon, [1, 0]);
 }
 
 { // le reste du tapis va au joueur du dernier pli
@@ -74,6 +75,8 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   assert.strictEqual(g.summary.handPts[0].dernier, 5);
   assert.deepStrictEqual(g.piles, [4, 0]);
 }
+// tout message du journal est un code + paramètres (traduit sur chaque téléphone)
+const KNOWN = ['start','draw','dealer','newHand','deal','lastDeal','announces','noAnnounce','forgot','false','reveal','play','dealerNone','dealerAs','lastTrick','count','setWon','gameWon','newGame','points'];
 // --- simulations aléatoires ---
 let games = 0, hands = 0;
 for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
@@ -106,6 +109,7 @@ for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
     for (const sc of g.scores) assert(sc <= g.target + 10 && sc >= 0);
   }
   assert.strictEqual(g.phase, 'gameOver');
+  for (const l of g.log) { assert.ok(KNOWN.includes(l.key), 'code inconnu ' + l.key); assert.ok(!('text' in l)); }
   games++;
 }
 console.log(`OK : tests ciblés + ${games} parties simulées, ${hands} donnes complètes.`);

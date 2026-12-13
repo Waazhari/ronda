@@ -75,6 +75,10 @@ Un bouton « 📖 règles » (accueil, salon et pendant la partie) affiche les r
 
 Le jeu ne suggère aucune carte : chacun joue ce qu'il veut.
 
+## Langues
+
+Toute l'interface (accueil, salon, table, annonces, messages, journal, bilan, règles) existe en **français, anglais, roumain et arabe**. Le menu 🌐 est sur l'accueil, dans le salon et en haut de la table. Chaque joueur choisit sa propre langue, et le téléphone la retient. En arabe, le texte s'écrit de droite à gauche, mais la disposition de la table ne change pas. Les noms des cartes restent en espagnol.
+
 ## Fichiers
 - `server.js` — serveur HTTP + temps réel (Server-Sent Events), aucun module externe
 - `game.js` — moteur et règles du jeu
