@@ -36,6 +36,7 @@ Un ordinateur sert de **serveur**, chaque ami joue depuis le **navigateur de son
 - Si une carte de même valeur est sur le tapis, on la ramasse, plus la **suite continue** au-dessus (2 → 3, 4, 5… s'ils sont sur le tapis).
 - **Bunt** : répondre avec la même valeur à la carte que le joueur précédent vient de poser → 1 pt.
 - Si le joueur suivant répond encore avec la même valeur → **5 pts**, puis le suivant → **10 pts**.
+- **Seul le dernier bunt compte** : celui qui répond fait perdre à l'adversaire les points de son bunt (un bunt à 5 annule le bunt à 1 adverse, un bunt à 10 annule le bunt à 5). Les points de missa restent acquis.
 - **Missa** : ramasser et laisser le tapis vide → 1 pt.
 
 **Dernière carte de la donne** (jouée par le donneur) :

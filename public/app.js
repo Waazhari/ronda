@@ -177,6 +177,7 @@ function logText(l, short) {
     case 'count': return t('log.count', { a: `${fullTeam(0)} ${p.a}`, b: `${fullTeam(1)} ${p.b}` });
     case 'setWon': return t('log.setWon', { team: fullTeam(p.team), set: p.set, s0: p.s0, s1: p.s1 });
     case 'gameWon': return t('log.gameWon', { team: fullTeam(p.team) });
+    case 'cancel': return t('log.cancel', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team) });
     case 'points': return t('log.points', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team), reason: reasonText(p.r, p.rp) })
       + (p.capped ? t('log.capped', { after: p.after }) : '');
     default: return t('log.' + l.key, p);
@@ -498,7 +499,8 @@ function modalHTML() {
     // points de la donne par catégorie
     const CATS = ['annonces', 'bunt', 'missa', 'penalites', 'dernier', 'cartes'].map((k) => [k, t('cat.' + k)]);
     const hp = sm.handPts || [{}, {}];
-    const rows = CATS.filter(([k]) => hp[0][k] || hp[1][k]).map(([k, l]) => `<tr><td>${l}</td><td>${hp[0][k] ? '+' + hp[0][k] : '–'}</td><td>${hp[1][k] ? '+' + hp[1][k] : '–'}</td></tr>`).join('');
+    const sg = (x) => (x ? (x > 0 ? '+' : '') + x : '–');
+    const rows = CATS.filter(([k]) => hp[0][k] || hp[1][k]).map(([k, l]) => `<tr><td>${l}</td><td>${sg(hp[0][k])}</td><td>${sg(hp[1][k])}</td></tr>`).join('');
     const tot = (t) => CATS.reduce((x, [k]) => x + (hp[t][k] || 0), 0);
     const lost = [0, 1].filter((tm) => hp[tm].perdus).map((tm) => t('b.lost', { team: T(tm), n: hp[tm].perdus })).join('<br>');
     return `<div class="overlay"><div class="modal bilan"><h2>${t('b.title')}</h2>
