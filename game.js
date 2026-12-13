@@ -90,7 +90,7 @@ class RondaGame {
       this.handPts[team][cat] = (this.handPts[team][cat] || 0) + (after - before);
       if (capped) this.handPts[team].perdus = (this.handPts[team].perdus || 0) + (before + pts - after);
     }
-    this.addLog('points', { team, pts, r: reason.key, rp: reason.p || {}, capped, after }, 'points', { team, pts, cat, big: pts >= 5 || bunt });
+    this.addLog('points', { team, pts, r: reason.key, rp: reason.p || {}, capped, after }, 'points', { team, pts, cat, big: pts >= 5 || bunt || cat === 'annonces' || cat === 'penalites' });
     if (bunt && after >= this.target) this.winSet(team);
   }
 
@@ -165,6 +165,7 @@ class RondaGame {
       s = this.next(s);
     }
     this.dealsDone++;
+    this.lastPlay = null; // pas de bunt sur une carte posée pendant la distribution précédente
     this.announces = {};
     this.claimsPublic = false;
     this.dealHands = this.players.map((p) => [...p.hand]); // mains au moment de la distribution

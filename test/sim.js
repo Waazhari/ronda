@@ -21,6 +21,37 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   g.play(3, '5-bastos'); assert.deepStrictEqual(g.scores, [0, 11]); // 10 + missa, A perd son bunt et sa missa
   assert.deepStrictEqual(g.piles, [1, 3]);
 }
+{ // nouvelle distribution : pas de bunt sur la dernière carte de la distribution précédente
+  const g = setup(2); g.phase = 'play'; g.dealer = 1; g.turn = 1; g.handPts = [{}, {}];
+  g.deck = [C(1,'b'), C(2,'b'), C(3,'b'), C(4,'c'), C(6,'c'), C(7,'c'), C(10,'c'), C(5,'copas')];
+  g.table = [C(11)]; g.players[0].hand = []; g.players[1].hand = [C(5)];
+  g.play(1, '5-oros'); // le donneur pose le 5, puis nouvelle distribution
+  assert.strictEqual(g.phase, 'announce'); for (const s of [0, 1]) g.announce(s, 'rien');
+  const five = g.players[0].hand.find((c) => c.v === 5); assert.ok(five);
+  const before = g.scores.slice();
+  g.play(0, five.id);
+  assert.strictEqual(g.lastAction.level, 0, 'prise normale, pas de bunt');
+  assert.ok(!g.log.some((l) => l.key === 'points' && l.cat === 'bunt'), 'aucun point de bunt');
+  assert.strictEqual(g.piles[0], 2, 'le 5 du tapis est quand même ramassé');
+  assert.strictEqual(g.scores[1], before[1]);
+}
+{ // annonces : Ronda 1, 2 Rondas 2, Tringla 5 ; le plus fort prend ses points + ceux de l'adversaire
+  const mk = (h0, h1, c0, c1) => {
+    const g = setup(2); g.phase = 'announce'; g.dealer = 1; g.announces = {}; g.handPts = [{}, {}];
+    g.players[0].hand = h0; g.players[1].hand = h1; g.dealHands = [h0, h1];
+    g.announce(1, c1); g.announce(0, c0); g.resolveAnnounces(); return g.scores;
+  };
+  // Ronda de 7 contre Ronda de 3 → 1 + 1 = 2 pour le 7
+  assert.deepStrictEqual(mk([C(7), C(7,'c'), C(1), C(2)], [C(3), C(3,'c'), C(4), C(5)], 'ronda', 'ronda'), [2, 0]);
+  // Tringla de 2 bat 2 Rondas (12 et 11) → 5 + 2 = 7
+  assert.deepStrictEqual(mk([C(2), C(2,'c'), C(2,'e'), C(1)], [C(12), C(12,'c'), C(11), C(11,'c')], 'tringla', 'ronda2'), [7, 0]);
+  // Tringla de 5 contre Tringla de 6 → 6 l'emporte : 5 + 5 = 10
+  assert.deepStrictEqual(mk([C(5), C(5,'c'), C(5,'e'), C(1)], [C(6), C(6,'c'), C(6,'e'), C(2)], 'tringla', 'tringla'), [0, 10]);
+  // Ronda seule → 1 point
+  assert.deepStrictEqual(mk([C(4), C(4,'c'), C(1), C(2)], [C(3), C(5), C(6), C(7)], 'ronda', 'rien'), [1, 0]);
+  // 2 Rondas seules → 2 points
+  assert.deepStrictEqual(mk([C(4), C(4,'c'), C(1), C(1,'c')], [C(3), C(5), C(6), C(7)], 'ronda2', 'rien'), [2, 0]);
+}
 { // suite continue : 2 sur tapis 2,3,4,6 → prend 2,3,4
   const g = setup(2); g.phase = 'play'; g.dealer = 1; g.turn = 0; g.deck = [C(1,'x')];
   g.table = [C(3), C(2), C(4), C(6)]; g.players[0].hand = [C(2,'copas'), C(7)]; g.players[1].hand = [C(7,'copas')];
