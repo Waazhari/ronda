@@ -254,3 +254,17 @@ details.rules summary { cursor: pointer; font-weight: 700; }
 .broom b { color: #fff; background: #e65100; padding: .15rem .6rem; border-radius: 8px; font-size: 1.15rem; white-space: nowrap; }
 @keyframes sweep { 0% { left: -30%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: 105%; opacity: 0; } }
 @keyframes brush { from { transform: rotate(-20deg); } to { transform: rotate(15deg); } }
+
+/* ---------- règles ---------- */
+.rules-ov { z-index: 60; }
+.rules-modal { text-align: start; max-width: 560px; line-height: 1.5; }
+.rules-modal h2 { text-align: center; }
+.rules-modal h3 { margin: .9rem 0 .2rem; font-size: 1rem; color: #7a4f12; }
+.rules-modal p { margin: 0; font-size: .92rem; }
+.rules-modal .closerules { display: block; margin: 1.2rem auto 0; }
+.rules-modal[dir="rtl"] { font-family: "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; font-size: 1.05rem; }
+.langs { display: flex; gap: .3rem; justify-content: center; flex-wrap: wrap; margin-bottom: .4rem; }
+.langs button { padding: .35em .7em; font-size: .85rem; background: #e9e4d6; box-shadow: 0 2px 0 #b5ae9b; }
+.langs button.on { background: var(--gold); box-shadow: 0 2px 0 #a87b00; }
+.card { height: calc(var(--cw) * 1.5); }
+.card img { transform: scale(1.07); }

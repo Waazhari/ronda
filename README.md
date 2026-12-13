@@ -63,8 +63,13 @@ Quelques points du règlement étaient ouverts ; voici ce qui a été retenu (fa
 - Chaque prise est montrée sur le tapis avant de disparaître : les cartes ramassées s'illuminent une par une, dans l'ordre (paire, puis la suite 3, 4, 5…), pour que tout le monde suive.
 - **Bunt** : les deux cartes s'affichent avec un éclair ⚡ ; **5** : deux éclairs ; **10** : trois éclairs et un grand flash. **Missa** : un balai 🧹 passe sur le tapis.
 
+## Règles dans le jeu
+Un bouton « 📖 règles » (accueil, salon et pendant la partie) affiche les règles en français, anglais, roumain et arabe. La langue choisie est mémorisée.
+
+Le jeu ne suggère aucune carte : chacun joue ce qu'il veut.
+
 ## Fichiers
 - `server.js` — serveur HTTP + temps réel (Server-Sent Events), aucun module externe
 - `game.js` — moteur et règles du jeu
-- `public/` — interface (HTML/CSS/JS)
+- `public/` — interface (HTML/CSS/JS), `public/rules.js` — règles en 4 langues
 - `test/sim.js` — tests des règles + 600 parties simulées (`npm test`)

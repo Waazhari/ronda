@@ -117,18 +117,28 @@ function processLog() {
 
 // ---------------- accueil ----------------
 const shortTeam = (t) => S.numPlayers === 4 ? `Équipe ${t ? 'B' : 'A'}` : (S.players[t]?.name || '');
-const RULES = `
-<details class="rules"><summary>📜 Rappel des règles</summary>
-<p><b>Cartes :</b> jeu espagnol de 40 cartes (1-7, Sota 10, Caballo 11, Rey 12). 2 joueurs face à face, ou 4 joueurs en 2 équipes (coéquipier en face).</p>
-<p><b>Début :</b> tirage au hasard, la plus petite carte distribue et joue en dernier. Le joueur à sa droite commence.
-Distribution : 4 cartes chacun (à 4 joueurs : 4 puis 3, 3).</p>
-<p><b>Annonces</b> à chaque distribution : paire = <b>Ronda</b> (1 pt), deux paires = <b>2 Rondas</b> (2 pts), brelan = <b>Tringla</b> (5 pts). On annonce seulement le type : les valeurs restent cachées jusqu'à la fin de la distribution, puis la plus forte annonce remporte les points de toutes les annonces. Ne pas annoncer (ou fausse annonce) = 5 pts pour l'adversaire.</p>
-<p><b>Jeu :</b> poser une carte de même valeur qu'une carte du tapis la ramasse, ainsi que la suite continue (ex. 2 → 3, 4, 5…; 7 est suivi de 10).
-Répondre à la carte que l'adversaire vient de jouer = <b>Bunt</b> (1 pt). Re-répondre = <b>5</b>, puis <b>10</b>. Vider le tapis = <b>Missa</b> (1 pt).</p>
-<p><b>Dernière carte du donneur :</b> s'il ne ramasse rien ou ramasse avec un As → 5 pts à l'adversaire et il redistribue. Ramasser avec un Rey → +5 pts. Sinon la donne passe à droite.</p>
-<p><b>Fin de donne :</b> celui qui a fait le dernier pli remporte les cartes restées sur le tapis. L'équipe qui a plus de 20 cartes marque l'excédent (25 cartes → 5 pts).</p>
-<p><b>Score :</b> 1 pt = caillou, 5 pts = bâtonnet. Un set se gagne à 20 points (4 bâtonnets), et <b>le dernier point doit être un bunt</b>. La partie : 2 sets (40 points).</p>
-</details>`;
+const RULES = '<p style="text-align:center;margin-top:1rem"><button class="secondary rulesbtn">📖 Règles du jeu</button></p>';
+
+// ---------------- fenêtre des règles (FR / EN / RO / AR) ----------------
+let rulesLang = localStorage.getItem('ronda-lang') || 'fr';
+function renderRules(open) {
+  const box = document.getElementById('rules');
+  if (!open) { box.innerHTML = ''; return; }
+  const R = window.RULES_I18N[rulesLang] || window.RULES_I18N.fr;
+  box.innerHTML = `<div class="overlay rules-ov"><div class="modal rules-modal" dir="${R.dir}" lang="${rulesLang}">
+    <div class="langs" dir="ltr">${Object.entries(window.RULES_I18N).map(([k, L]) => `<button class="${k === rulesLang ? 'on' : ''}" data-lang="${k}">${L.label}</button>`).join('')}</div>
+    <h2>${R.title}</h2>
+    ${R.sections.map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}
+    <button class="closerules">${R.close}</button>
+  </div></div>`;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('.rulesbtn, [data-lang], .closerules, .rules-ov');
+  if (!t) return;
+  if (t.classList.contains('rulesbtn')) { e.preventDefault(); renderRules(true); }
+  else if (t.dataset.lang) { rulesLang = t.dataset.lang; localStorage.setItem('ronda-lang', rulesLang); renderRules(true); }
+  else if (t.classList.contains('closerules') || e.target === t) renderRules(false);
+});
 
 function renderHome(err) {
   const name = localStorage.getItem('ronda-name') || '';
@@ -220,12 +230,6 @@ function renderLobby() {
 }
 
 // ---------------- table de jeu ----------------
-function canTake(c) {
-  if (S.table.some((t) => t.v === c.v)) return true;
-  const la = S.lastAction;
-  const prev = (S.me - 1 + S.numPlayers) % S.numPlayers;
-  return !!(la && la.seat === prev && la.card.v === c.v && (la.level > 0 || la.captured.length === 0));
-}
 
 function oppHTML(seat, cls) {
   const p = S.players[seat];
@@ -284,7 +288,7 @@ function renderGame() {
 
   // main du joueur
   let handCls = 'hand' + (myTurn ? '' : ' wait');
-  const handHTML = S.hand.map((c) => cardHTML(c, myTurn ? `playable${canTake(c) ? ' hint' : ''}` : '')).join('');
+  const handHTML = S.hand.map((c) => cardHTML(c, myTurn ? 'playable' : '')).join('');
 
   let prompt = '';
   if (S.phase === 'announce') {
@@ -312,7 +316,7 @@ function renderGame() {
     <div class="scorebar">
       ${scoreHTML(0)}
       <div class="center-info">Set ${S.setNumber}<br>${phaseTxt}<br>${S.deckCount === 0 && (S.phase === 'play' || S.phase === 'announce') ? '<span class="lastcards">⚠️ Dernières cartes</span>' : `<span style="opacity:.8">Paquet : ${S.deckCount}</span>`}<br>
-        <a href="#" id="logbtn">📜 journal</a> · <a href="#" id="leave">quitter</a></div>
+        <a href="#" class="rulesbtn">📖 règles</a> · <a href="#" id="logbtn">📜 journal</a> · <a href="#" id="leave">quitter</a></div>
       ${scoreHTML(1)}
     </div>
     <div class="board ${N === 2 ? 'two' : ''}">
