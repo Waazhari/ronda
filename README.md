@@ -82,5 +82,5 @@ Toute l'interface (accueil, salon, table, annonces, messages, journal, bilan, r�
 ## Fichiers
 - `server.js` — serveur HTTP + temps réel (Server-Sent Events), aucun module externe
 - `game.js` — moteur et règles du jeu
-- `public/` — interface (HTML/CSS/JS), `public/rules.js` — règles en 4 langues
+- `public/` — interface (HTML/CSS/JS), `public/rules.js` — règles en 4 langues, `public/i18n.js` — traductions de l'interface
 - `test/sim.js` — tests des règles + 600 parties simulées (`npm test`)
