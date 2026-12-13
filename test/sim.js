@@ -34,18 +34,40 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   const g = setup(4); g.dealer = 3; g.phase = 'announce';
   g.players[0].hand = [C(2), C(2,'c'), C(5), C(6)]; g.players[1].hand = [C(12), C(12,'c'), C(5,'c'), C(6,'c')];
   g.players[2].hand = [C(3), C(3,'c'), C(3,'e'), C(7)]; g.players[3].hand = [C(11), C(11,'c'), C(1), C(4)];
-  g.announce(0, 'ronda'); g.announce(1, 'ronda'); g.announce(2, 'tringat'); g.announce(3, 'ronda');
-  assert.deepStrictEqual(g.scores, [8, 0]); assert.strictEqual(g.phase, 'play');
+  g.dealHands = g.players.map((p) => [...p.hand]);
+  g.announce(0, 'ronda'); g.announce(1, 'ronda'); g.announce(2, 'tringla'); g.announce(3, 'ronda');
+  assert.deepStrictEqual(g.scores, [0, 0], 'rien avant la fin de la distribution'); assert.strictEqual(g.phase, 'play');
+  assert.ok(!g.log.some((l) => /Dos|Rey|Tres|Caballo/.test(l.text)), 'valeurs cachées');
+  g.resolveAnnounces();
+  assert.deepStrictEqual(g.scores, [8, 0]);
   // oubli → pénalité 5
   const h = setup(2); h.dealer = 1; h.phase = 'announce';
   h.players[0].hand = [C(2), C(2,'c'), C(5), C(6)]; h.players[1].hand = [C(1), C(3), C(5,'c'), C(6,'c')];
-  h.announce(0, 'rien'); h.announce(1, 'rien'); assert.deepStrictEqual(h.scores, [0, 5]);
+  h.dealHands = h.players.map((p) => [...p.hand]);
+  h.announce(0, 'rien'); h.announce(1, 'rien'); h.resolveAnnounces(); assert.deepStrictEqual(h.scores, [0, 5]);
+  // 2 Rondas = 2 points, plus forte que la Ronda adverse de 7
+  const k = setup(2); k.dealer = 1; k.phase = 'announce';
+  k.players[0].hand = [C(2), C(2,'c'), C(10), C(10,'c')]; k.players[1].hand = [C(7), C(7,'c'), C(5,'c'), C(6,'c')];
+  k.dealHands = k.players.map((p) => [...p.hand]);
+  k.announce(0, 'ronda2'); k.announce(1, 'ronda'); k.resolveAnnounces(); assert.deepStrictEqual(k.scores, [3, 0]);
+  // fausse annonce 2 Rondas
+  const f = setup(2); f.dealer = 1; f.phase = 'announce';
+  f.players[0].hand = [C(2), C(2,'c'), C(5), C(10,'c')]; f.players[1].hand = [C(7), C(1,'c'), C(5,'c'), C(6,'c')];
+  f.dealHands = f.players.map((p) => [...p.hand]);
+  f.announce(0, 'ronda2'); f.announce(1, 'rien'); f.resolveAnnounces(); assert.deepStrictEqual(f.scores, [0, 5]);
 }
 { // plafond : le dernier point doit être un bunt
   const g = setup(2); g.scores = [19, 0]; g.phase = 'play'; g.addPoints(0, 3, 'missa'); assert.strictEqual(g.scores[0], 19);
   g.addPoints(0, 1, 'bunt', true); assert.strictEqual(g.phase, 'setEnd'); assert.deepStrictEqual(g.setsWon, [1, 0]);
 }
 
+{ // le reste du tapis va au joueur du dernier pli
+  const g = setup(2); g.phase = 'play'; g.dealer = 1; g.turn = 0; g.deck = [];
+  g.table = [C(3), C(6)]; g.players[0].hand = [C(3,'c')]; g.players[1].hand = [C(12,'c')];
+  g.play(0, '3-c'); g.play(1, '12-c');
+  assert.strictEqual(g.phase, 'handEnd'); assert.deepStrictEqual(g.summary.rest, { count: 2, seat: 0 });
+  assert.deepStrictEqual(g.piles, [4, 0]);
+}
 // --- simulations aléatoires ---
 let games = 0, hands = 0;
 for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
@@ -62,7 +84,7 @@ for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
     } else if (g.phase === 'announce') {
       for (let s = 0; s < n; s++) if (!g.announces[s] && g.phase === 'announce') {
         const c = bestCombo(g.players[s].hand);
-        g.announce(s, Math.random() < 0.1 ? 'rien' : c ? c.type : 'rien');
+        g.announce(s, Math.random() < 0.1 ? 'rien' : !c ? 'rien' : c.type === 'tringla' ? 'tringla' : c.count > 1 ? 'ronda2' : 'ronda');
       }
     } else if (g.phase === 'play') {
       const s = g.turn;

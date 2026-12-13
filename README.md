@@ -26,10 +26,11 @@ Un ordinateur sert de **serveur**, chaque ami joue depuis le **navigateur de son
 
 **Distribution** : 2 joueurs : 4 cartes chacun à chaque tour (5 distributions). 4 joueurs : 4 cartes chacun, puis 3, puis 3. Le tapis commence vide.
 
-**Annonces** (à chaque distribution, avant de jouer) — chacun appuie sur *Ronda !*, *Tringat !* ou *Rien* :
-- paire = **Ronda** (1 pt), brelan = **Tringat** (5 pts) ;
-- toutes les annonces sont révélées ; la plus forte (Tringat > Ronda, puis la plus haute valeur) remporte **la somme** de toutes les annonces (ex. 3 Rondas → 3 pts ; 3 Rondas + 1 Tringat → 5 + 3 pts) ;
-- ne pas annoncer une paire/un brelan qu'on a, ou annoncer sans l'avoir → **5 pts (bâtonnet) pour l'adversaire**.
+**Annonces** (à chaque distribution, avant de jouer) — chacun appuie sur *Ronda*, *2 Rondas*, *Tringla* ou *Rien* :
+- paire = **Ronda** (1 pt), deux paires = **2 Rondas** (2 pts), brelan = **Tringla** (5 pts) ;
+- pendant la distribution, les autres voient seulement **le type** annoncé (Ronda, 2 Rondas, Tringla), jamais la valeur ;
+- quand toutes les cartes de la distribution (3 ou 4) sont jouées, les valeurs sont révélées : la plus forte (Tringla > Ronda, puis la plus haute valeur) remporte **la somme** de toutes les annonces (ex. 3 Rondas → 3 pts ; 3 Rondas + 1 Tringla → 5 + 3 pts) ;
+- ne pas annoncer une paire/un brelan qu'on a, ou annoncer sans l'avoir → **5 pts (bâtonnet) pour l'adversaire**, appliqué au moment de la révélation.
 
 **Jeu** : chacun pose une carte à son tour.
 - Si une carte de même valeur est sur le tapis, on la ramasse, plus la **suite continue** au-dessus (2 → 3, 4, 5… s'ils sont sur le tapis).
@@ -41,7 +42,9 @@ Un ordinateur sert de **serveur**, chaque ami joue depuis le **navigateur de son
 - ne ramasse rien, ou ramasse avec un **As** → 5 pts pour l'adversaire, et il redistribue ;
 - ramasse avec un **Rey** → +5 pts pour son équipe, la donne passe à droite ;
 - ramasse avec une autre carte → la donne passe à droite.
-- Les cartes restées sur le tapis vont à la dernière équipe qui a ramassé.
+- Les cartes restées sur le tapis vont au joueur qui a fait le **dernier pli** (la dernière prise).
+
+**Alerte** : un message prévient tout le monde au moment de la dernière distribution (les 3 ou 4 dernières cartes des 40).
 
 **Comptage** : l'équipe qui a plus de 20 cartes marque l'excédent (25 cartes contre 15 → 5 pts).
 
@@ -50,10 +53,15 @@ Un ordinateur sert de **serveur**, chaque ami joue depuis le **navigateur de son
 ### Choix d'interprétation
 Quelques points du règlement étaient ouverts ; voici ce qui a été retenu (facile à changer dans `game.js`) :
 - ramasser une carte du tapis qui n'est pas celle que le joueur précédent vient de poser est une prise normale (pas de bunt) ;
-- un joueur avec deux paires annonce une seule Ronda (la plus haute) ; 4 cartes identiques comptent comme Tringat ;
+- 4 cartes identiques comptent comme Tringla ; annoncer « Ronda » avec deux paires est accepté (1 seul point) ;
 - en cas d'égalité d'annonces entre équipes, le premier à jouer après le donneur l'emporte ;
 - la pénalité de 5 pts s'applique aussi à une fausse annonce ;
 - quand un set est gagné, la donne en cours s'arrête et un nouveau set commence (donne à droite).
+
+## Affichage
+- Les cartes sont les illustrations du jeu espagnol traditionnel (`public/cards/`, une image par carte : `valeur-couleur.jpg`).
+- Chaque prise est montrée sur le tapis avant de disparaître : les cartes ramassées s'illuminent une par une, dans l'ordre (paire, puis la suite 3, 4, 5…), pour que tout le monde suive.
+- **Bunt** : les deux cartes s'affichent avec un éclair ⚡ ; **5** : deux éclairs ; **10** : trois éclairs et un grand flash. **Missa** : un balai 🧹 passe sur le tapis.
 
 ## Fichiers
 - `server.js` — serveur HTTP + temps réel (Server-Sent Events), aucun module externe

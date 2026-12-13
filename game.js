@@ -18,23 +18,24 @@ function newDeck() {
   return d;
 }
 
-// Meilleure combinaison d'une main : { type: 'tringat'|'ronda', v } ou null
+// Meilleure combinaison d'une main : { type: 'tringla'|'ronda', v, count } ou null
+// count = nombre de paires (1 ou 2) pour une Ronda
 function bestCombo(hand) {
   const count = {};
   for (const c of hand) count[c.v] = (count[c.v] || 0) + 1;
-  let best = null;
-  for (const v of Object.keys(count).map(Number)) {
-    const type = count[v] >= 3 ? 'tringat' : count[v] === 2 ? 'ronda' : null;
-    if (!type) continue;
-    const cand = { type, v };
-    if (!best || comboBeats(cand, best)) best = cand;
-  }
-  return best;
+  const vals = Object.keys(count).map(Number).sort((a, b) => rank(b) - rank(a));
+  const t = vals.find((v) => count[v] >= 3);
+  if (t != null) return { type: 'tringla', v: t, count: 1 };
+  const pairs = vals.filter((v) => count[v] === 2);
+  if (pairs.length) return { type: 'ronda', v: pairs[0], count: pairs.length };
+  return null;
 }
 function comboBeats(a, b) {
-  if (a.type !== b.type) return a.type === 'tringat';
+  if (a.type !== b.type) return a.type === 'tringla';
   return rank(a.v) > rank(b.v);
 }
+const CLAIM_LABEL = { ronda: 'Ronda', ronda2: '2 Rondas', tringla: 'Tringla', rien: 'Rien' };
+const comboLabel = (c) => (c.type === 'tringla' ? 'Tringla' : c.count > 1 ? '2 Rondas' : 'Ronda');
 
 class RondaGame {
   constructor({ numPlayers = 4, target = 20, setsToWin = 2 } = {}) {
@@ -122,6 +123,8 @@ class RondaGame {
     this.lastPlay = null;
     this.lastAction = null;
     this.lastCaptureTeam = null;
+    this.lastCaptureSeat = null;
+    this.restOfTable = null;
     this.dealsDone = 0;
     this.summary = null;
     for (const p of this.players) p.hand = [];
@@ -138,52 +141,66 @@ class RondaGame {
     }
     this.dealsDone++;
     this.announces = {};
+    this.claimsPublic = false;
+    this.dealHands = this.players.map((p) => [...p.hand]); // mains au moment de la distribution
     this.phase = 'announce';
     this.turn = this.next(this.dealer);
-    this.addLog(`Distribution de ${n} cartes chacun (reste ${this.deck.length} dans le paquet). Annonces : Ronda / Tringat ?`);
+    this.addLog(`Distribution de ${n} cartes chacun (reste ${this.deck.length} dans le paquet). Annonces : Ronda / Tringla ?`);
+    if (this.deck.length === 0)
+      this.addLog(`⚠️ Dernière distribution ! Ce sont les ${n} dernières cartes des 40.`, 'big', { big: true, lastDeal: true });
   }
 
   announce(seat, claim) {
     if (this.phase !== 'announce') throw new Error("Ce n'est pas le moment des annonces");
-    if (!['ronda', 'tringat', 'rien'].includes(claim)) throw new Error('Annonce invalide');
+    if (!CLAIM_LABEL[claim]) throw new Error('Annonce invalide');
     if (this.announces[seat]) throw new Error('Déjà annoncé');
     this.announces[seat] = claim;
-    if (Object.keys(this.announces).length === this.numPlayers) this.resolveAnnounces();
+    if (Object.keys(this.announces).length < this.numPlayers) return;
+    // Tout le monde a annoncé : on révèle seulement le TYPE (pas la valeur)
+    this.claimsPublic = true;
+    const said = [];
+    for (let k = 0, s = this.next(this.dealer); k < this.numPlayers; k++, s = this.next(s))
+      if (this.announces[s] !== 'rien') said.push(`${this.pname(s)} : ${CLAIM_LABEL[this.announces[s]]} !`);
+    if (said.length) this.addLog(`Annonces — ${said.join(' · ')} (valeurs révélées à la fin de la distribution)`, 'announce', { big: true });
+    else this.addLog('Aucune annonce.', 'announce');
+    this.phase = 'play';
   }
 
+  // Appelé quand toutes les cartes de la distribution ont été jouées
   resolveAnnounces() {
+    if (!this.dealHands) return;
     const valid = []; // { seat, combo }
+    const anyClaim = Object.values(this.announces).some((c) => c !== 'rien');
     for (let k = 0, s = this.next(this.dealer); k < this.numPlayers; k++, s = this.next(s)) {
       const claim = this.announces[s];
-      const combo = bestCombo(this.players[s].hand);
+      const combo = bestCombo(this.dealHands[s]);
       const opp = 1 - this.team(s);
+      if (!claim) continue;
       if (claim === 'rien') {
         if (combo) {
-          this.addLog(`${this.pname(s)} n'a pas annoncé sa ${combo.type === 'tringat' ? 'Tringat' : 'Ronda'} de ${NAMES[combo.v]} !`, 'penalty', { big: true });
+          this.addLog(`${this.pname(s)} n'avait pas annoncé sa ${comboLabel(combo)} de ${NAMES[combo.v]} !`, 'penalty', { big: true });
           this.addPoints(opp, 5, `pénalité (annonce oubliée par ${this.pname(s)})`);
         }
         continue;
       }
-      if (!combo || (claim === 'tringat' && combo.type !== 'tringat')) {
-        this.addLog(`${this.pname(s)} annonce ${claim === 'tringat' ? 'Tringat' : 'Ronda'} sans l'avoir !`, 'penalty', { big: true });
+      const ok = combo && (claim === 'ronda' || (claim === 'ronda2' && combo.type === 'ronda' && combo.count >= 2) || (claim === 'tringla' && combo.type === 'tringla'));
+      if (!ok) {
+        this.addLog(`${this.pname(s)} avait annoncé ${CLAIM_LABEL[claim]} sans l'avoir !`, 'penalty', { big: true });
         this.addPoints(opp, 5, `pénalité (fausse annonce de ${this.pname(s)})`);
         continue;
       }
-      const c = claim === 'ronda' ? { type: 'ronda', v: combo.v } : combo;
-      this.addLog(`${this.pname(s)} : « ${c.type === 'tringat' ? 'Tringat' : 'Ronda'} » de ${NAMES[c.v]}`, 'announce', { big: true });
+      const c = claim === 'ronda' ? { type: 'ronda', v: combo.v, count: 1 } : combo;
       valid.push({ seat: s, combo: c });
     }
-    if (this.phase === 'setEnd' || this.phase === 'gameOver') return;
-    if (valid.length) {
+    if (anyClaim && valid.length) {
+      this.addLog(`Révélation : ${valid.map((x) => `${this.pname(x.seat)} ${comboLabel(x.combo)} de ${NAMES[x.combo.v]}`).join(' · ')}`, 'announce', { big: true });
       let best = valid[0];
       for (const x of valid) if (comboBeats(x.combo, best.combo)) best = x;
-      const pts = valid.reduce((a, x) => a + (x.combo.type === 'tringat' ? 5 : 1), 0);
-      const nb = valid.length;
+      const pts = valid.reduce((a, x) => a + (x.combo.type === 'tringla' ? 5 : x.combo.count), 0);
       this.addPoints(this.team(best.seat), pts,
-        nb > 1 ? `${nb} annonces, la plus forte (${this.pname(best.seat)}, ${NAMES[best.combo.v]}) remporte tout` : `${best.combo.type === 'tringat' ? 'Tringat' : 'Ronda'}`);
+        valid.length > 1 ? `annonces — la plus forte (${this.pname(best.seat)}, ${comboLabel(best.combo)} de ${NAMES[best.combo.v]}) remporte tout` : `${comboLabel(best.combo)} de ${NAMES[best.combo.v]}`);
     }
-    if (this.phase === 'setEnd' || this.phase === 'gameOver') return;
-    this.phase = 'play';
+    this.dealHands = null;
   }
 
   play(seat, cardId) {
@@ -197,6 +214,7 @@ class RondaGame {
     const team = this.team(seat);
     const lastCardOfHand = this.deck.length === 0 && this.players.every((p) => p.hand.length === 0);
     const lp = this.lastPlay;
+    const tableBefore = [...this.table];
     const captured = [];
     let level = 0;
 
@@ -221,11 +239,12 @@ class RondaGame {
       }
       this.piles[team] += captured.length + 1;
       this.lastCaptureTeam = team;
+      this.lastCaptureSeat = seat;
     } else {
       this.table.push(card);
     }
-    this.lastPlay = { seat, value: v, cardId: card.id, level: took ? (level > 0 ? level : -1) : 0 };
-    this.lastAction = { seat, card, captured, level, n: this.logSeq + 1 };
+    this.lastPlay = { seat, value: v, cardId: card.id, card, level: took ? (level > 0 ? level : -1) : 0 };
+    this.lastAction = { seat, card, captured, level, n: this.logSeq + 1, tableBefore, answered: level > 0 ? lp.card : null, missa: took && this.table.length === 0 };
     this.addLog(`${this.pname(seat)} joue ${cardName(card)}${took ? ` et ramasse ${captured.length + 1} carte(s)` : ''}.`, 'play', { seat });
 
     if (level === 1) this.addPoints(team, 1, 'Bunt !', true);
@@ -233,6 +252,7 @@ class RondaGame {
     else if (level >= 3) this.addPoints(team, 10, 'Triple bunt : 10 points !', true);
     if (this.phase !== 'play') return;
     if (took && this.table.length === 0) this.addPoints(team, 1, 'Missa (tapis vide)');
+    if (this.players.every((p) => p.hand.length === 0)) this.resolveAnnounces();
 
     if (lastCardOfHand) {
       // Dernière carte du donneur
@@ -256,8 +276,10 @@ class RondaGame {
   endHand(nextDealer) {
     if (this.phase !== 'play') return;
     if (this.table.length) {
-      const t = this.lastCaptureTeam != null ? this.lastCaptureTeam : this.team(this.dealer);
-      this.addLog(`Les ${this.table.length} carte(s) restantes du tapis vont à ${this.teamName(t)}.`);
+      const who = this.lastCaptureSeat != null ? this.lastCaptureSeat : this.dealer;
+      const t = this.team(who);
+      this.restOfTable = { count: this.table.length, seat: who };
+      this.addLog(`${this.pname(who)} a fait le dernier pli : il remporte le reste du tapis (${this.table.length} carte(s)).`, 'big', { big: true });
       this.piles[t] += this.table.length;
       this.table = [];
     }
@@ -266,7 +288,7 @@ class RondaGame {
     const half = 20;
     if (a > half) this.addPoints(0, a - half, `${a} cartes ramassées`);
     else if (b > half) this.addPoints(1, b - half, `${b} cartes ramassées`);
-    this.summary = { piles: [a, b], nextDealer };
+    this.summary = { piles: [a, b], nextDealer, rest: this.restOfTable || null };
     this.nextDealer = nextDealer;
     if (this.phase === 'play') this.phase = 'handEnd';
   }
@@ -326,6 +348,7 @@ class RondaGame {
       deckCount: this.deck.length,
       announced: this.players.map((_, i) => !!this.announces[i]),
       myAnnounce: this.announces[seat] || null,
+      claims: this.claimsPublic && this.phase !== 'announce' ? this.players.map((_, i) => this.announces[i] || null) : null,
       drawCards: this.phase === 'draw' ? this.drawCards : null,
       summary: this.summary,
       winner: this.winner,

@@ -115,7 +115,7 @@ details.rules summary { cursor: pointer; font-weight: 700; }
   grid-column: 2; grid-row: 2; border-radius: 22px; position: relative;
   background: radial-gradient(ellipse at center, #1d7a57, #12543c); border: 6px solid #0c3a29;
   box-shadow: inset 0 0 30px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: .6rem; min-height: 0; overflow: auto;
+  padding: .6rem; min-height: 0; overflow-x: hidden; overflow-y: auto;
 }
 .board.two .tapis { grid-column: 1; }
 .tcards { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; align-content: center; }
@@ -170,11 +170,11 @@ details.rules summary { cursor: pointer; font-weight: 700; }
 .modal td { padding: .3rem; border-bottom: 1px solid #e5dcc3; }
 .modal .muted { color: #6b6450; font-size: .85rem; }
 
-#toasts { position: fixed; top: 9rem; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: .4rem; pointer-events: none; z-index: 30; }
-.toast { background: rgba(20,20,20,.88); color: #fff; padding: .4rem .9rem; font-size: .95rem; border-radius: 12px; font-weight: 700; max-width: 90vw; text-align: center; animation: toast 3.2s forwards; border: 2px solid var(--gold); }
+#toasts { position: fixed; top: 6.2rem; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: .4rem; pointer-events: none; z-index: 30; }
+.toast { background: rgba(20,20,20,.88); color: #fff; padding: .35rem .8rem; font-size: .85rem; border-radius: 12px; font-weight: 700; max-width: 90vw; text-align: center; animation: toast 5.6s forwards; border: 2px solid var(--gold); }
 .toast.err { border-color: #ef4444; }
-.toast.huge { font-size: 1.3rem; }
-@keyframes toast { 0% { transform: scale(.6); opacity: 0; } 10% { transform: scale(1.05); opacity: 1; } 15% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+.toast.huge { font-size: 1.05rem; }
+@keyframes toast { 0% { transform: scale(.6); opacity: 0; } 10% { transform: scale(1.05); opacity: 1; } 15% { transform: scale(1); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
 
 .logbtn { position: fixed; right: .5rem; bottom: calc(var(--ch) + 4.2rem); z-index: 10; padding: .4rem .6rem; font-size: .8rem; }
 .logpanel { position: fixed; right: 0; top: 0; bottom: 0; width: min(360px, 88vw); background: rgba(10,25,18,.97); z-index: 25; padding: .8rem; overflow: auto; font-size: .82rem; line-height: 1.4; box-shadow: -6px 0 20px rgba(0,0,0,.5); }
@@ -208,3 +208,49 @@ details.rules summary { cursor: pointer; font-weight: 700; }
   .prompt { margin: .1rem 0; font-size: .9rem; }
   .prompt .btns { margin-top: .2rem; }
 }
+
+/* ---------- cartes illustrées ---------- */
+.card { overflow: hidden; border: 1px solid #b9b2a0; background: #f3efe4; }
+.card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+.badge.claim { background: #ffe28a; color: #3a2a00; font-weight: 700; }
+.lastcards { color: #ffb74d; font-weight: 800; animation: pulse 1.2s infinite; border-radius: 6px; padding: 0 .3rem; }
+
+/* ---------- animation des prises ---------- */
+.card.taken { animation: taken 2.4s ease-in-out both; position: relative; }
+.card.taken::after {
+  content: attr(data-k); position: absolute; top: 3px; right: 3px; background: #ffeb3b; color: #000;
+  font-weight: 800; font-size: .7rem; border-radius: 50%; width: 1.3em; height: 1.3em; display: grid; place-items: center;
+  opacity: 0; animation: kfade 2.4s both; animation-delay: inherit;
+}
+@keyframes taken {
+  0% { transform: none; box-shadow: 0 3px 6px rgba(0,0,0,.4); }
+  12%, 70% { transform: translateY(-8px) scale(1.06); box-shadow: 0 0 0 4px #ffeb3b, 0 0 22px 6px rgba(255,235,59,.8); }
+  100% { transform: translateY(-30px) scale(.6); opacity: 0; }
+}
+@keyframes kfade { 10%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.coup, .bunt { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; background: rgba(0,0,0,.35); padding: .4rem .7rem; border-radius: 14px; position: relative; }
+.coup span { font-weight: 700; font-size: .85rem; }
+.card.played { animation: played .5s ease-out both; box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(255,255,255,.7); }
+@keyframes played { from { transform: translateY(40px) scale(1.2); opacity: 0; } }
+.bunt { padding: .5rem .8rem 1.6rem; }
+.bunt .card { animation: shake .25s 4 alternate; }
+.bunt .card.played { animation: played .4s ease-out both, shake .2s .4s 5 alternate; }
+@keyframes shake { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.zaps { display: flex; gap: 0; }
+.zap { width: calc(var(--cw) * .5); height: calc(var(--cw) * .9); fill: #fff59d; stroke: #fbc02d; stroke-width: 3;
+  filter: drop-shadow(0 0 6px #ffeb3b) drop-shadow(0 0 14px #fff); animation: zap .18s steps(2) infinite; }
+.zap:nth-child(2) { animation-delay: .07s; transform: scaleX(-1); }
+.zap:nth-child(3) { animation-delay: .12s; }
+@keyframes zap { 0% { opacity: 1; } 50% { opacity: .25; } 100% { opacity: 1; } }
+.bunt-lbl { position: absolute; left: 0; right: 0; bottom: .25rem; text-align: center; font-weight: 900; color: #ffeb3b; text-shadow: 0 0 8px #ff9800; font-size: .95rem; }
+.bunt.lvl2 .bunt-lbl { font-size: 1.2rem; }
+.bunt.lvl3 .bunt-lbl { font-size: 1.5rem; color: #fff; text-shadow: 0 0 10px #ffeb3b, 0 0 20px #ff5722; }
+.bunt.lvl3 { box-shadow: 0 0 30px 10px rgba(255,235,59,.6); }
+.flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: #fff; animation: flash 1.5s ease-out forwards; }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: 1; } 20% { opacity: .2; } 30% { opacity: .95; } 45% { opacity: .1; } 55% { opacity: .7; } 100% { opacity: 0; } }
+.broom { position: absolute; left: -30%; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center;
+  animation: sweep 2s ease-in-out both; pointer-events: none; z-index: 5; }
+.broom span { font-size: calc(var(--cw) * 1.4); display: inline-block; animation: brush .25s infinite alternate; }
+.broom b { color: #fff; background: #e65100; padding: .15rem .6rem; border-radius: 8px; font-size: 1.15rem; white-space: nowrap; }
+@keyframes sweep { 0% { left: -30%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: 105%; opacity: 0; } }
+@keyframes brush { from { transform: rotate(-20deg); } to { transform: rotate(15deg); } }
