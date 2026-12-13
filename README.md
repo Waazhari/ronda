@@ -96,5 +96,5 @@ Toute l'interface (accueil, salon, table, annonces, messages, journal, bilan, r�
 - `server.js` — serveur HTTP + temps réel (Server-Sent Events), aucun module externe
 - `game.js` — moteur et règles du jeu
 - `bot.js` — robot (annonces et choix de la carte)
-- `public/` — interface (HTML/CSS/JS), `public/rules.js` — règles en 4 langues, `public/i18n.js` — traductions de l'interface
+- `public/` — interface (HTML/CSS/JS), `public/bg.jpg` — photo de fond (thé à la menthe), `public/rules.js` — règles en 4 langues, `public/i18n.js` — traductions de l'interface
 - `test/sim.js` — tests des règles + 600 parties simulées (`npm test`)
