@@ -177,7 +177,7 @@ function logText(l, short) {
     case 'count': return t('log.count', { a: `${fullTeam(0)} ${p.a}`, b: `${fullTeam(1)} ${p.b}` });
     case 'setWon': return t('log.setWon', { team: fullTeam(p.team), set: p.set, s0: p.s0, s1: p.s1 });
     case 'gameWon': return t('log.gameWon', { team: fullTeam(p.team) });
-    case 'cancel': return t('log.cancel', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team) });
+    case 'cancel': return t(p.missa ? 'log.cancelMissa' : 'log.cancel', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team) });
     case 'points': return t('log.points', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team), reason: reasonText(p.r, p.rp) })
       + (p.capped ? t('log.capped', { after: p.after }) : '');
     default: return t('log.' + l.key, p);

@@ -94,14 +94,22 @@ class RondaGame {
     if (bunt && after >= this.target) this.winSet(team);
   }
 
-  // Bunt sur bunt : l'adversaire perd les points de son bunt précédent
-  removePoints(team, pts) {
-    if (pts <= 0 || this.phase === 'setEnd' || this.phase === 'gameOver') return;
-    const before = this.scores[team];
-    const after = Math.max(0, before - pts);
-    this.scores[team] = after;
-    if (this.handPts) this.handPts[team].bunt = (this.handPts[team].bunt || 0) - (before - after);
-    this.addLog('cancel', { team, pts: before - after, after }, 'penalty', { team, pts: -(before - after), cat: 'bunt', big: true });
+  // Bunt sur bunt : l'adversaire perd les points de son bunt (et de sa missa éventuelle)
+  cancelGain(g) {
+    if (!g || this.phase === 'setEnd' || this.phase === 'gameOver') return;
+    const before = this.scores[g.team];
+    const want = (g.bunt || 0) + (g.missa || 0);
+    if (want <= 0) return;
+    const after = Math.max(0, before - want);
+    const lost = before - after;
+    this.scores[g.team] = after;
+    if (this.handPts) {
+      const hp = this.handPts[g.team];
+      const m = Math.min(g.missa || 0, lost);
+      if (m) hp.missa = (hp.missa || 0) - m;
+      if (lost - m) hp.bunt = (hp.bunt || 0) - (lost - m);
+    }
+    this.addLog('cancel', { team: g.team, pts: lost, after, missa: !!g.missa }, 'penalty', { team: g.team, pts: -lost, cat: 'bunt', big: true });
   }
 
   // ---------- déroulement ----------
@@ -265,16 +273,22 @@ class RondaGame {
     this.lastAction = { seat, card, captured, level, n: this.logSeq + 1, tableBefore, answered: level > 0 ? lp.card : null, missa: took && this.table.length === 0 };
     this.addLog('play', { seat, card, took, n: captured.length + 1 }, 'play', { seat });
 
-    if (level >= 2 && lp.buntGain) this.removePoints(lp.buntGain.team, lp.buntGain.pts);
+    if (level >= 2) this.cancelGain(lp.gain);
+    const gain = { team, bunt: 0, missa: 0 };
     if (level > 0) {
       const before = this.scores[team];
       if (level === 1) this.addPoints(team, 1, { cat: 'bunt', key: 'bunt1' }, true);
       else if (level === 2) this.addPoints(team, 5, { cat: 'bunt', key: 'bunt2' }, true);
       else this.addPoints(team, 10, { cat: 'bunt', key: 'bunt3' }, true);
-      this.lastPlay.buntGain = { team, pts: this.scores[team] - before };
+      gain.bunt = this.scores[team] - before;
     }
     if (this.phase !== 'play') return;
-    if (took && this.table.length === 0) this.addPoints(team, 1, { cat: 'missa', key: 'missa' });
+    if (took && this.table.length === 0) {
+      const before = this.scores[team];
+      this.addPoints(team, 1, { cat: 'missa', key: 'missa' });
+      gain.missa = this.scores[team] - before;
+    }
+    this.lastPlay.gain = gain;
     if (this.players.every((p) => p.hand.length === 0)) this.resolveAnnounces();
 
     if (lastCardOfHand) {

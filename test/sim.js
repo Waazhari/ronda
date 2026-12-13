@@ -17,8 +17,8 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   g.players[2].hand = [C(5,'espadas'), C(3)]; g.players[3].hand = [C(5,'bastos'), C(4)];
   g.play(0, '5-oros'); assert.deepStrictEqual(g.scores, [0, 0]);
   g.play(1, '5-copas'); assert.deepStrictEqual(g.scores, [0, 2]); // bunt + missa
-  g.play(2, '5-espadas'); assert.deepStrictEqual(g.scores, [6, 1]); // 5 + missa, B perd son bunt de 1
-  g.play(3, '5-bastos'); assert.deepStrictEqual(g.scores, [1, 12]); // 10 + missa, A perd son bunt de 5
+  g.play(2, '5-espadas'); assert.deepStrictEqual(g.scores, [6, 0]); // 5 + missa, B perd son bunt et sa missa
+  g.play(3, '5-bastos'); assert.deepStrictEqual(g.scores, [0, 11]); // 10 + missa, A perd son bunt et sa missa
   assert.deepStrictEqual(g.piles, [1, 3]);
 }
 { // suite continue : 2 sur tapis 2,3,4,6 → prend 2,3,4
