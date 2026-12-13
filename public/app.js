@@ -19,7 +19,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // ---------------- cartes (images du jeu espagnol) ----------------
 const SUITS = ['oros', 'copas', 'espadas', 'bastos'];
 function cardHTML(c, extra = '', attrs = '') {
-  return `<div class="card ${extra}" data-id="${c.id}" ${attrs} title="${NAMES[c.v]} de ${c.s}"><img src="cards/${c.v}-${c.s}.jpg" alt="${NAMES[c.v]} de ${c.s}" draggable="false"></div>`;
+  return `<div class="card ${extra}" data-id="${c.id}" ${attrs} title="${NAMES[c.v]} de ${c.s}"><img src="cards/${c.v}-${c.s}.jpg" alt="${NAMES[c.v]} de ${c.s}" draggable="false"><span class="num n-${c.s}">${c.v}</span></div>`;
 }
 for (const s of SUITS) for (const v of ORDER) { const im = new Image(); im.src = `cards/${v}-${s}.jpg`; } // préchargement
 const CLAIM_LABEL = { ronda: 'Ronda', ronda2: '2 Rondas', tringla: 'Tringla', rien: 'Rien' };

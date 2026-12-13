@@ -268,3 +268,16 @@ details.rules summary { cursor: pointer; font-weight: 700; }
 .langs button.on { background: var(--gold); box-shadow: 0 2px 0 #a87b00; }
 .card { height: calc(var(--cw) * 1.5); }
 .card img { transform: scale(1.07); }
+
+/* numéro bien visible sur chaque carte */
+.card { position: relative; }
+.card .num {
+  position: absolute; top: 3%; left: 4%; min-width: 1.45em; padding: 0 .18em; text-align: center;
+  font: 900 calc(var(--cw) * .27)/1.25 Georgia, "Times New Roman", serif;
+  background: #fffdf6; border-radius: .3em; box-shadow: 0 1px 3px rgba(0,0,0,.45); pointer-events: none;
+}
+.card .num.n-oros { color: #a66f00; border: 2px solid #d9a400; }
+.card .num.n-copas { color: #b71c1c; border: 2px solid #d32f2f; }
+.card .num.n-espadas { color: #0d47a1; border: 2px solid #1e5aa8; }
+.card .num.n-bastos { color: #1b5e20; border: 2px solid #2e7d32; }
+.card.taken .num { z-index: 1; }
