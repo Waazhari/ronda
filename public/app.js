@@ -154,6 +154,7 @@ function toast(msg, cls = '') {
   setTimeout(() => t.remove(), 5800);
 }
 const pn = (seat) => (S && S.players[seat] ? S.players[seat].name : '?');
+const dispName = (p) => (p.bot ? '🤖 ' : '') + esc(p.name);
 const shortTeam = (tm) => S.numPlayers === 4 ? t('team', { t: tm ? 'B' : 'A' }) : pn(tm);
 const fullTeam = (tm) => S.numPlayers === 4
   ? `${t('team', { t: tm ? 'B' : 'A' })} (${S.players.filter((p) => p && p.team === tm).map((p) => p.name).join(' & ')})`
@@ -191,6 +192,57 @@ function processLog() {
     toast(logText(l, true), l.key === 'setWon' || l.key === 'gameWon' || l.pts >= 5 ? 'huge' : '');
   }
   lastLogSeen = maxN;
+}
+
+// ---------------- chat ----------------
+const $chat = document.getElementById('chat');
+let chatOpen = false, chatSeen = null, chatUnread = 0, chatRoom = null;
+const QUICK = ['👍', '😂', '😮', '😡', '🔥', '👏', 'Bunt ⚡', 'GG'];
+function chatLineHTML(m) {
+  const mine = S && m.seat === S.mySeat && !m.bot;
+  return `<div class="cmsg ${mine ? 'mine' : ''}"><b class="t${m.seat % 2 ? 'B' : 'A'}">${m.bot ? '🤖 ' : ''}${esc(m.name)}</b> <span>${esc(m.text)}</span></div>`;
+}
+function renderChat() {
+  if (!S || S.phase == null) { $chat.innerHTML = ''; chatRoom = null; return; }
+  const msgs = S.chat || [];
+  const last = msgs.length ? msgs[msgs.length - 1].n : 0;
+  if (chatRoom !== S.room) { // nouvelle partie : on construit la fenêtre une fois
+    chatRoom = S.room; chatSeen = last; chatUnread = 0;
+    $chat.innerHTML = `<button id="chatbtn" aria-label="${t('chat.title')}">💬<span class="cbadge"></span></button>
+      <div id="chatbox"><div class="chead"><b></b><button class="secondary" id="chatclose">✕</button></div>
+      <div class="clist"></div><div class="cquick">${QUICK.map((q) => `<button type="button" class="secondary" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <form id="chatform"><input id="chatin" maxlength="200" autocomplete="off" enterkeyhint="send"><button>➤</button></form></div>`;
+    $chat.querySelector('#chatbtn').onclick = () => { chatOpen = !chatOpen; renderChat(); if (chatOpen) $chat.querySelector('#chatin').focus(); };
+    $chat.querySelector('#chatclose').onclick = () => { chatOpen = false; renderChat(); };
+    $chat.querySelector('#chatform').onsubmit = (e) => {
+      e.preventDefault();
+      const inp = $chat.querySelector('#chatin');
+      const v = inp.value.trim(); if (!v) return;
+      inp.value = ''; act('chat', { text: v });
+    };
+    $chat.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => act('chat', { text: b.dataset.q }));
+    $chat.dataset.n = '';
+  }
+  // nouveaux messages
+  for (const m of msgs) if (m.n > chatSeen) {
+    const mine = m.seat === S.mySeat && !m.bot;
+    if (!chatOpen && !mine) { chatUnread++; toast(`💬 ${m.bot ? '🤖 ' : ''}${m.name} : ${m.text}`, 'chat'); }
+  }
+  chatSeen = Math.max(chatSeen, last);
+  if (chatOpen) chatUnread = 0;
+  const list = $chat.querySelector('.clist');
+  if ($chat.dataset.n !== String(last)) {
+    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+    list.innerHTML = msgs.length ? msgs.map(chatLineHTML).join('') : `<p class="muted">${t('chat.empty')}</p>`;
+    if (atBottom || chatOpen) list.scrollTop = list.scrollHeight;
+    $chat.dataset.n = String(last);
+  }
+  $chat.querySelector('.chead b').textContent = t('chat.title');
+  $chat.querySelector('#chatin').placeholder = t('chat.ph');
+  $chat.classList.toggle('open', chatOpen);
+  const badge = $chat.querySelector('.cbadge');
+  badge.textContent = chatUnread > 9 ? '9+' : chatUnread || '';
+  badge.style.display = chatUnread ? '' : 'none';
 }
 
 // ---------------- accueil ----------------
@@ -234,6 +286,7 @@ function renderHome(err) {
       <div class="field"><label>${t('home.sets')}</label><input id="sets" type="number" min="1" max="5" value="${createOpts.setsToWin}"></div>
     </div>
     <button id="create" style="width:100%">${t('home.create')}</button>
+    <button id="vsbots" class="secondary" style="width:100%;margin-top:.6rem">${t('home.vsBots')}</button>
     <div class="or">${t('home.or')}</div>`}
     <div class="row">
       <input id="code" maxlength="4" placeholder="${t('home.code')}" value="${esc(room)}" style="text-transform:uppercase;letter-spacing:.2em;text-align:center">
@@ -250,14 +303,15 @@ function renderHome(err) {
     return n;
   };
   document.querySelectorAll('#np button').forEach((b) => b.onclick = () => { createOpts.numPlayers = +b.dataset.n; renderHome(); });
-  const cb = document.getElementById('create');
-  if (cb) cb.onclick = async () => {
+  const create = async (vsBots) => {
     const n = getName(); if (!n) return;
     createOpts.target = +document.getElementById('target').value || 20;
     createOpts.setsToWin = +document.getElementById('sets').value || 2;
-    try { const r = await post('/api/create', { name: n, ...createOpts }); saveSession({ ...r, name: n }); lastLogSeen = null; connect(); }
+    try { const r = await post('/api/create', { name: n, ...createOpts, vsBots }); saveSession({ ...r, name: n }); lastLogSeen = null; connect(); }
     catch (e) { renderHome(e.message); }
   };
+  const cb = document.getElementById('create'); if (cb) cb.onclick = () => create(false);
+  const vb = document.getElementById('vsbots'); if (vb) vb.onclick = () => create(true);
   document.getElementById('join').onclick = async () => {
     const n = getName(); if (!n) return;
     const code = document.getElementById('code').value.trim().toUpperCase();
@@ -281,9 +335,10 @@ function renderLobby() {
     const tc = i % 2 ? 'tB' : 'tA';
     const teamLbl = N === 4 ? `<small>${t('team', { t: i % 2 ? 'B' : 'A' })}</small>` : '';
     return `<div class="seatbox ${p ? 'filled' : ''} ${tc} ${i === S.mySeat ? 'me' : ''}" style="${pos[i]}">
-      ${p ? `<b>${esc(p.name)}</b>${p.connected ? '' : ` <small>${t('lobby.off')}</small>`}` : `<small>${t('lobby.free')}</small>`}
+      ${p ? `<b>${dispName(p)}</b>${p.connected ? '' : ` <small>${t('lobby.off')}</small>`}` : `<small>${t('lobby.free')}</small>`}
       ${teamLbl}
       ${!p ? `<button class="secondary" data-seat="${i}">${t('lobby.take')}</button>` : ''}
+      ${p && p.bot && S.host ? `<button class="secondary small" data-unbot="${i}">${t('lobby.removeBot')}</button>` : ''}
     </div>`;
   }).join('');
   const full = S.players.filter(Boolean).length === N;
@@ -297,6 +352,7 @@ function renderLobby() {
     <div class="links">${urls.map((u) => `<div><a href="${link(u)}">${link(u)}</a></div>`).join('')}</div>
     <div class="seats">${seats}<div style="grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:2rem">🟩</div></div>
     ${N === 4 ? `<p class="help">${t('lobby.partners')}</p>` : ''}
+    ${S.host && !full ? `<p style="text-align:center"><button class="secondary" id="addbot">${t('lobby.addBot')}</button></p>` : ''}
     ${S.host ? `<button id="start" style="width:100%" ${full ? '' : 'disabled'}>${full ? t('lobby.start') : t('lobby.waiting', { n: S.players.filter(Boolean).length, N })}</button>`
       : `<p style="text-align:center">${full ? t('lobby.hostWill') : t('lobby.waiting', { n: S.players.filter(Boolean).length, N }) + '…'}</p>`}
     <p style="text-align:center"><button class="secondary" id="leave">${t('lobby.leave')}</button></p>
@@ -305,6 +361,8 @@ function renderLobby() {
   </div>`;
   document.querySelectorAll('[data-seat]').forEach((b) => b.onclick = () => act('seat', { seat: +b.dataset.seat }));
   const st = document.getElementById('start'); if (st) st.onclick = () => act('start');
+  const ab = document.getElementById('addbot'); if (ab) ab.onclick = () => act('addBot');
+  document.querySelectorAll('[data-unbot]').forEach((b) => b.onclick = () => act('removeBot', { seat: +b.dataset.unbot }));
   document.getElementById('leave').onclick = leave;
 }
 
@@ -320,7 +378,7 @@ function oppHTML(seat, cls) {
   const turn = S.phase === 'play' && S.turn === seat;
   const n = Math.min(p.handCount, 8);
   return `<div class="opp ${cls}">
-    <div class="pname t${p.team ? 'B' : 'A'} ${turn ? 'turn' : ''} ${p.connected ? '' : 'off'}">${esc(p.name)}${p.connected ? '' : ' ⚠️'}</div>
+    <div class="pname t${p.team ? 'B' : 'A'} ${turn ? 'turn' : ''} ${p.connected ? '' : 'off'}">${dispName(p)}${p.connected ? '' : ' ⚠️'}</div>
     <div class="backs">${backHTML().repeat(n)}</div>
     <div>${badges.join(' ')}</div>
   </div>`;
@@ -461,7 +519,7 @@ function modalHTML() {
   const N = S.numPlayers;
   const nameOf = (s) => `<bdi>${esc(S.players[s]?.name || '')}</bdi>`;
   if (S.phase === 'draw') {
-    const canGo = S.me === S.dealer || S.host;
+    const canGo = S.me === S.dealer || S.host || S.players[S.dealer]?.bot;
     return `<div class="overlay"><div class="modal"><h2>${t('draw.title')}</h2>
       <p class="muted">${t('draw.sub')}</p>
       <div class="draws">${S.drawCards.map((c, i) => `<div class="${i === S.dealer ? 'low' : ''}">${cardHTML(c)}<span>${nameOf(i)}</span></div>`).join('')}</div>
@@ -472,7 +530,7 @@ function modalHTML() {
   if (S.phase === 'handEnd') {
     const sm = S.summary;
     const nd = sm.nextDealer;
-    const canGo = S.me === nd || S.host;
+    const canGo = S.me === nd || S.host || S.players[nd]?.bot;
     const T = (tm) => `<bdi>${esc(shortTeam(tm))}</bdi>`;
     const mini = (cards) => `<span class="mini">${cards.map((c) => cardHTML(c)).join('')}</span>`;
     // dernière carte du donneur
@@ -531,6 +589,7 @@ function modalHTML() {
 }
 
 function render() {
+  renderChat();
   if (!session) return renderHome();
   if (!S) {
     $app.innerHTML = `<div class="panel"><h1>🃏</h1><p class="sub">${t('conn.wait')}</p><p style="text-align:center"><button class="secondary" id="gohome">${t('conn.home')}</button></p></div>`;

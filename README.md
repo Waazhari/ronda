@@ -77,6 +77,17 @@ Un bouton « 📖 règles » (accueil, salon et pendant la partie) affiche les r
 
 Le jeu ne suggère aucune carte : chacun joue ce qu'il veut.
 
+## Robots
+
+- **Jouer contre des robots** (accueil) : la partie démarre tout de suite, les autres places sont prises par des robots. À 4 joueurs, ton coéquipier est aussi un robot.
+- Dans le salon, l'hôte peut **ajouter un robot** sur une place libre, ou le **retirer**. On peut mélanger amis et robots.
+- Le robot annonce toujours la vérité. Il cherche les bunts, les missas et les plus grosses prises, et évite de perdre sa dernière carte de donneur. Il attend la fin des animations avant de jouer.
+- Quand le donneur est un robot, n'importe quel joueur peut lancer la distribution suivante.
+
+## Chat
+
+Bouton 💬 en bas à gauche, dans le salon et pendant la partie : messages libres et réponses rapides (👍 😂 🔥 Bunt ⚡ GG…). Quand la fenêtre est fermée, les messages s'affichent en bulle et un compteur indique les messages non lus. Les robots réagissent parfois (⚡😎, 🧹).
+
 ## Langues
 
 Toute l'interface (accueil, salon, table, annonces, messages, journal, bilan, règles) existe en **français, anglais, roumain et arabe**. Le menu 🌐 est sur l'accueil, dans le salon et en haut de la table. Chaque joueur choisit sa propre langue, et le téléphone la retient. En arabe, le texte s'écrit de droite à gauche, mais la disposition de la table ne change pas. Les noms des cartes restent en espagnol.
@@ -84,5 +95,6 @@ Toute l'interface (accueil, salon, table, annonces, messages, journal, bilan, r�
 ## Fichiers
 - `server.js` — serveur HTTP + temps réel (Server-Sent Events), aucun module externe
 - `game.js` — moteur et règles du jeu
+- `bot.js` — robot (annonces et choix de la carte)
 - `public/` — interface (HTML/CSS/JS), `public/rules.js` — règles en 4 langues, `public/i18n.js` — traductions de l'interface
 - `test/sim.js` — tests des règles + 600 parties simulées (`npm test`)

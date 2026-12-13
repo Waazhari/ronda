@@ -6,6 +6,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { RondaGame } = require('./game');
+const { botAnnounce, botPlay } = require('./bot');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -34,6 +35,7 @@ function viewFor(room, token) {
   v.room = room.code;
   v.host = room.host === token;
   v.mySeat = seat;
+  v.chat = room.chat.slice(-40);
   return v;
 }
 
@@ -43,6 +45,76 @@ function broadcast(room) {
     const data = `data: ${JSON.stringify(v)}\n\n`;
     for (const res of set) res.write(data);
   }
+  scheduleBots(room);
+}
+
+// ---------------- robots ----------------
+const BOT_LINES = { bunt: ['⚡😎', 'Bunt !', '⚡⚡', '😏'], missa: ['🧹', '🧹😄'], lost: ['😤', '😅', '🙄'] };
+function addBot(room) {
+  const g = room.game;
+  const seat = g.players.findIndex((p) => !p);
+  if (g.phase !== 'lobby' || seat < 0) throw new Error('e.full');
+  let n = 1;
+  while (g.players.some((p) => p && p.name === `Robot ${n}`)) n++;
+  g.players[seat] = { name: `Robot ${n}`, hand: [], connected: true, bot: true };
+}
+function botChat(room, seat, kind) {
+  if (Math.random() > 0.35) return;
+  const lines = BOT_LINES[kind];
+  pushChat(room, seat, lines[Math.floor(Math.random() * lines.length)]);
+}
+// Durée de l'animation d'un coup sur les téléphones (voir startAnim dans app.js)
+function animMs(la) {
+  if (!la) return 0;
+  const took = la.level > 0 || la.captured.length > 0;
+  if (!took) return 0;
+  return la.level >= 3 ? 4600 : la.level > 0 ? 3800 : 2600 + 450 * la.captured.length;
+}
+function nextBotMove(room) {
+  const g = room.game;
+  const isBot = (s) => g.players[s] && g.players[s].bot;
+  if (g.phase === 'announce') {
+    for (let k = 0, s = g.next(g.dealer); k < g.numPlayers; k++, s = g.next(s))
+      if (isBot(s) && !g.announces[s]) return { delay: 900, run: () => g.announce(s, botAnnounce(g, s)) };
+  }
+  if (g.phase === 'play' && isBot(g.turn)) {
+    const s = g.turn;
+    const la = g.lastAction;
+    const fresh = la && la.n !== room.botSeenAction;
+    const delay = (fresh ? animMs(la) : 0) + 1400;
+    return { delay, run: () => {
+      room.botSeenAction = la && la.n;
+      const before = g.scores.slice();
+      g.play(s, botPlay(g, s).id);
+      const a = g.lastAction;
+      if (a && a.seat === s && a.level > 0) botChat(room, s, 'bunt');
+      else if (a && a.seat === s && a.missa) botChat(room, s, 'missa');
+      else if (g.scores[g.team(s)] < before[g.team(s)]) botChat(room, s, 'lost');
+    } };
+  }
+  if (g.phase === 'draw' && isBot(g.dealer)) return { delay: 3500, run: () => g.proceed() };
+  return null;
+}
+function scheduleBots(room) {
+  const g = room.game;
+  const key = `${g.phase}|${g.turn}|${g.logSeq}|${Object.keys(g.announces || {}).length}`;
+  if (room.botKey === key) return; // déjà programmé pour cet état
+  clearTimeout(room.botTimer);
+  room.botKey = key;
+  const m = nextBotMove(room);
+  if (!m) return;
+  room.botTimer = setTimeout(() => {
+    room.botKey = null;
+    try { m.run(); } catch (e) { console.error('robot :', e.message); }
+    broadcast(room);
+  }, m.delay);
+}
+
+// ---------------- chat ----------------
+function pushChat(room, seat, text) {
+  const p = room.game.players[seat];
+  room.chat.push({ n: ++room.chatSeq, seat, name: p ? p.name : '?', bot: !!(p && p.bot), text });
+  if (room.chat.length > 80) room.chat.shift();
 }
 
 function setConnected(room, token) {
@@ -134,10 +206,14 @@ async function api(req, res, url) {
           target: Math.max(5, Math.min(100, Number(body.target) || 20)),
           setsToWin: Math.max(1, Math.min(5, Number(body.setsToWin) || 2)),
         }),
-        tokens: new Map(), streams: new Map(), timers: new Map(), host: null,
+        tokens: new Map(), streams: new Map(), timers: new Map(), host: null, chat: [], chatSeq: 0, lastChat: new Map(),
       };
       rooms.set(code, room);
       const token = joinRoom(room, cleanName(body.name));
+      if (body.vsBots) { // partie immédiate contre des robots
+        while (room.game.players.some((p) => !p)) addBot(room);
+        room.game.start();
+      }
       return json(res, 200, { room: code, token });
     }
     if (url.pathname === '/api/join') {
@@ -168,10 +244,30 @@ async function api(req, res, url) {
         case 'proceed':
           if (g.phase === 'draw' || g.phase === 'handEnd') {
             const d = g.phase === 'handEnd' ? g.nextDealer : g.dealer;
-            if (seat !== d && room.host !== body.token) throw new Error('e.dealerOnly');
+            if (seat !== d && room.host !== body.token && !(g.players[d] && g.players[d].bot)) throw new Error('e.dealerOnly');
           }
           g.proceed();
           break;
+        case 'addBot':
+          if (room.host !== body.token) throw new Error('e.hostOnly');
+          addBot(room);
+          break;
+        case 'removeBot': {
+          const s = Number(body.seat);
+          if (room.host !== body.token) throw new Error('e.hostOnly');
+          if (g.phase !== 'lobby' || !g.players[s] || !g.players[s].bot) throw new Error('e.seat');
+          g.players[s] = null;
+          break;
+        }
+        case 'chat': {
+          const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+          if (!text) return json(res, 200, { ok: true });
+          const now = Date.now();
+          if (now - (room.lastChat.get(body.token) || 0) < 600) throw new Error('e.chatFast');
+          room.lastChat.set(body.token, now);
+          pushChat(room, seat, text);
+          break;
+        }
         case 'announce': g.announce(seat, body.claim); break;
         case 'play': g.play(seat, body.cardId); break;
         default: throw new Error('e.unknown');

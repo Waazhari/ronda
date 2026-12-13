@@ -3,6 +3,13 @@
    Les noms des cartes (As, Sota, Caballo, Rey… de oros/copas/espadas/bastos) restent en espagnol. */
 window.I18N = {
   fr: {
+    "home.vsBots": "🤖 Jouer contre des robots",
+    "lobby.addBot": "🤖 Ajouter un robot",
+    "lobby.removeBot": "✕ Retirer",
+    "chat.title": "Chat",
+    "chat.ph": "Écris un message…",
+    "chat.empty": "Pas encore de message. Dis bonjour !",
+    "e.chatFast": "Doucement : un message à la fois",
     'lang.name': 'Français',
     'home.sub': 'Entre amis, sur téléphone', 'home.name': 'Ton prénom', 'home.namePh': 'ex. Karim',
     'home.players': 'Nombre de joueurs', 'home.p2': '2 joueurs', 'home.p4': '4 joueurs (2 équipes)',
@@ -63,6 +70,13 @@ window.I18N = {
   },
 
   en: {
+    "home.vsBots": "🤖 Play against robots",
+    "lobby.addBot": "🤖 Add a robot",
+    "lobby.removeBot": "✕ Remove",
+    "chat.title": "Chat",
+    "chat.ph": "Write a message…",
+    "chat.empty": "No messages yet. Say hello!",
+    "e.chatFast": "Slow down: one message at a time",
     'lang.name': 'English',
     'home.sub': 'With friends, on your phone', 'home.name': 'Your first name', 'home.namePh': 'e.g. Karim',
     'home.players': 'Number of players', 'home.p2': '2 players', 'home.p4': '4 players (2 teams)',
@@ -123,6 +137,13 @@ window.I18N = {
   },
 
   ro: {
+    "home.vsBots": "🤖 Joacă împotriva roboților",
+    "lobby.addBot": "🤖 Adaugă un robot",
+    "lobby.removeBot": "✕ Scoate",
+    "chat.title": "Chat",
+    "chat.ph": "Scrie un mesaj…",
+    "chat.empty": "Niciun mesaj încă. Spune salut!",
+    "e.chatFast": "Mai încet: un mesaj pe rând",
     'lang.name': 'Română',
     'home.sub': 'Între prieteni, pe telefon', 'home.name': 'Prenumele tău', 'home.namePh': 'ex. Karim',
     'home.players': 'Număr de jucători', 'home.p2': '2 jucători', 'home.p4': '4 jucători (2 echipe)',
@@ -183,6 +204,13 @@ window.I18N = {
   },
 
   ar: {
+    "home.vsBots": "🤖 العب ضد الروبوتات",
+    "lobby.addBot": "🤖 أضف روبوتًا",
+    "lobby.removeBot": "✕ إزالة",
+    "chat.title": "الدردشة",
+    "chat.ph": "اكتب رسالة…",
+    "chat.empty": "لا توجد رسائل بعد. قل مرحبًا!",
+    "e.chatFast": "على مهلك: رسالة واحدة في كل مرة",
     'lang.name': 'العربية',
     'home.sub': 'بين الأصدقاء، على الهاتف', 'home.name': 'اسمك', 'home.namePh': 'مثلاً: كريم',
     'home.players': 'عدد اللاعبين', 'home.p2': 'لاعبان', 'home.p4': '4 لاعبين (فريقان)',

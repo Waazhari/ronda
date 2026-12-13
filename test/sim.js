@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { RondaGame, bestCombo } = require('../game');
+const { botAnnounce, botPlay } = require('../bot');
 
 function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
 
@@ -109,11 +110,12 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
 // tout message du journal est un code + paramètres (traduit sur chaque téléphone)
 const KNOWN = ['start','draw','dealer','newHand','deal','lastDeal','announces','noAnnounce','forgot','false','reveal','play','dealerNone','dealerAs','lastTrick','count','setWon','gameWon','newGame','points','cancel'];
 // --- simulations aléatoires ---
-let games = 0, hands = 0;
+let games = 0, hands = 0; const botWins = { 2: [0, 0], 4: [0, 0] };
 for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
   const g = new RondaGame({ numPlayers: n });
   for (let i = 0; i < n; i++) g.players[i] = { name: 'P' + i, hand: [] };
   g.start();
+  const robot = (s) => t % 2 === 0 && s % 2 === 1; // une partie sur deux : l'équipe B est jouée par le robot
   let steps = 0;
   while (g.phase !== 'gameOver' && steps++ < 1e6) {
     if (g.phase === 'draw' || g.phase === 'setEnd') g.proceed();
@@ -127,6 +129,7 @@ for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
       g.proceed();
     } else if (g.phase === 'announce') {
       for (let s = 0; s < n; s++) if (!g.announces[s] && g.phase === 'announce') {
+        if (robot(s)) { const a = botAnnounce(g, s); assert.notStrictEqual(a, null); g.announce(s, a); continue; }
         const c = bestCombo(g.players[s].hand);
         g.announce(s, Math.random() < 0.1 ? 'rien' : !c ? 'rien' : c.type === 'tringla' ? 'tringla' : c.count > 1 ? 'ronda2' : 'ronda');
       }
@@ -135,12 +138,16 @@ for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
       const total = g.players.reduce((a, p) => a + p.hand.length, 0) + g.deck.length + g.table.length + g.piles[0] + g.piles[1];
       assert.strictEqual(total, 40, 'conservation des cartes');
       if (g.deck.length === 0 && g.players.reduce((a, p) => a + p.hand.length, 0) === 1) assert.strictEqual(s, g.dealer, 'le donneur joue en dernier');
-      g.play(s, rnd(g.players[s].hand).id);
+      if (robot(s)) { const c = botPlay(g, s); assert.ok(g.players[s].hand.includes(c)); g.play(s, c.id); }
+      else g.play(s, rnd(g.players[s].hand).id);
     }
     for (const sc of g.scores) assert(sc <= g.target + 10 && sc >= 0);
   }
   assert.strictEqual(g.phase, 'gameOver');
+  if (t % 2 === 0) botWins[n][g.winner === 1 ? 0 : 1]++;
   for (const l of g.log) { assert.ok(KNOWN.includes(l.key), 'code inconnu ' + l.key); assert.ok(!('text' in l)); }
   games++;
 }
 console.log(`OK : tests ciblés + ${games} parties simulées, ${hands} donnes complètes.`);
+console.log(`Robot contre joueur au hasard : 2 joueurs ${botWins[2][0]}–${botWins[2][1]}, 4 joueurs ${botWins[4][0]}–${botWins[4][1]}`);
+assert.ok(botWins[2][0] > botWins[2][1] && botWins[4][0] > botWins[4][1], 'le robot doit battre un joueur au hasard');

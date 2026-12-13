@@ -379,7 +379,7 @@ class RondaGame {
       target: this.target,
       setsToWin: this.setsToWin,
       setNumber: this.setNumber,
-      players: this.players.map((p, i) => (p ? { name: p.name, seat: i, team: i % 2, connected: !!p.connected, handCount: p.hand.length } : null)),
+      players: this.players.map((p, i) => (p ? { name: p.name, seat: i, team: i % 2, connected: !!p.connected, bot: !!p.bot, handCount: p.hand.length } : null)),
       teamNames: [this.teamName(0), this.teamName(1)],
       hand: seat != null && this.players[seat] ? [...this.players[seat].hand].sort((a, b) => rank(a.v) - rank(b.v)) : [],
       table: this.table,
