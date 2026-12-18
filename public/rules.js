@@ -13,7 +13,7 @@ window.RULES_I18N = {
       ['Bunt et Missa', "Bunt : répondre avec la même valeur à la carte que le joueur précédent vient de poser → 1 point. Si le suivant répond encore avec la même valeur → 5 points, puis le suivant → 10 points. Seul le dernier bunt compte : celui qui répond fait perdre à l'adversaire les points de son bunt (ex. un bunt à 5 annule le bunt à 1 adverse). La missa qui accompagne un bunt est annulée avec lui : elle ne compte qu'une fois, pour le dernier. La chaîne s'arrête à chaque nouvelle distribution : on ne peut pas faire de bunt sur une carte posée pendant la distribution précédente (on peut seulement la ramasser normalement). Missa : ramasser et laisser le tapis vide → 1 point."],
       ['Dernière carte du donneur', "Le donneur joue la toute dernière carte. S'il ne ramasse rien, ou ramasse avec un As : 5 points pour l'adversaire, et il redistribue. S'il ramasse avec un Rey : +5 points pour son équipe. Sinon la donne passe au joueur de droite. Les cartes restées sur le tapis vont à celui qui a fait le dernier pli."],
       ['Comptage des cartes', "À la fin de la donne, l'équipe qui a ramassé plus de 20 cartes marque l'excédent (25 cartes → 5 points)."],
-      ['Score et victoire', "1 point = un caillou, 5 points = un bâtonnet. Un set se gagne à 20 points (4 bâtonnets), et le dernier point doit être un bunt. La partie se gagne en 2 sets (40 points)."],
+      ['Score et victoire', "1 point = un caillou, 5 points = un bâtonnet. Un set se gagne à 20 points (4 bâtonnets), et le dernier point doit être un bunt. Si l'adversaire a une carte de la même valeur, il peut encore répondre (bunt à 5) et annuler ce bunt ; le joueur peut alors répondre avec un 10. Le set est gagné quand plus personne ne répond. La partie se gagne en 2 sets (40 points)."],
     ],
   },
   en: {
@@ -28,7 +28,7 @@ window.RULES_I18N = {
       ['Bunt and Missa', 'Bunt: answering with the same value the card the previous player just played → 1 point. If the next player answers again with the same value → 5 points, then the next → 10 points. Only the last bunt counts: whoever answers cancels the opponent’s bunt points (e.g. a 5-point bunt cancels the opponent’s 1-point bunt). A missa made with a bunt is cancelled with it: it only counts once, for the last one. The chain stops at each new deal: you cannot bunt a card played during the previous deal (you can only take it normally). Missa: taking cards and leaving the table empty → 1 point.'],
       ['Dealer’s last card', 'The dealer plays the very last card. If they take nothing, or take with an Ace: 5 points to the opponents, and they deal again. If they take with a Rey: +5 points for their team. Otherwise the deal passes to the right. Cards left on the table go to whoever made the last capture.'],
       ['Counting cards', 'At the end of the hand, the team that captured more than 20 cards scores the extra (25 cards → 5 points).'],
-      ['Score and winning', '1 point = a pebble, 5 points = a stick. A set is won at 20 points (4 sticks), and the final point must be a bunt. The game is won with 2 sets (40 points).'],
+      ['Score and winning', '1 point = a pebble, 5 points = a stick. A set is won at 20 points (4 sticks), and the final point must be a bunt. If the opponent holds a card of the same value, they can still answer (5-point bunt) and cancel it; the player can then answer with a 10. The set is won once nobody answers. The game is won with 2 sets (40 points).'],
     ],
   },
   ro: {
@@ -43,7 +43,7 @@ window.RULES_I18N = {
       ['Bunt și Missa', 'Bunt: răspunzi cu aceeași valoare la cartea pe care jucătorul anterior tocmai a pus-o → 1 punct. Dacă următorul răspunde din nou cu aceeași valoare → 5 puncte, apoi următorul → 10 puncte. Contează doar ultimul bunt: cine răspunde anulează punctele bunt-ului adversarului (ex. un bunt de 5 anulează bunt-ul de 1 al adversarului). Missa făcută odată cu un bunt se anulează împreună cu el: contează o singură dată, pentru ultimul. Lanțul se oprește la fiecare nouă împărțire: nu poți face bunt pe o carte pusă în împărțirea anterioară (o poți doar lua normal). Missa: iei cărți și lași masa goală → 1 punct.'],
       ['Ultima carte a celui care împarte', 'Cel care împarte joacă ultima carte. Dacă nu ia nimic sau ia cu un As: 5 puncte pentru adversar și împarte din nou. Dacă ia cu un Rey: +5 puncte pentru echipa lui. Altfel, împărțirea trece la jucătorul din dreapta. Cărțile rămase pe masă le ia cel care a făcut ultima luare.'],
       ['Numărarea cărților', 'La sfârșitul mâinii, echipa care a strâns mai mult de 20 de cărți primește diferența (25 de cărți → 5 puncte).'],
-      ['Scor și victorie', '1 punct = o pietricică, 5 puncte = un bețișor. Un set se câștigă la 20 de puncte (4 bețișoare), iar ultimul punct trebuie să fie un bunt. Partida se câștigă cu 2 seturi (40 de puncte).'],
+      ['Scor și victorie', '1 punct = o pietricică, 5 puncte = un bețișor. Un set se câștigă la 20 de puncte (4 bețișoare), iar ultimul punct trebuie să fie un bunt. Dacă adversarul are o carte de aceeași valoare, mai poate răspunde (bunt de 5) și îl anulează; jucătorul poate apoi răspunde cu un 10. Setul e câștigat când nimeni nu mai răspunde. Partida se câștigă cu 2 seturi (40 de puncte).'],
     ],
   },
   ar: {
@@ -58,7 +58,7 @@ window.RULES_I18N = {
       ['البونت والميسا', 'البونت: أن تردّ بنفس القيمة على الورقة التي وضعها اللاعب السابق للتو ← نقطة واحدة. إذا ردّ اللاعب التالي مرة أخرى بنفس القيمة ← 5 نقاط، ثم التالي ← 10 نقاط. البونت الأخير وحده يُحتسب: من يردّ يُلغي نقاط بونت الخصم (مثلاً بونت بـ5 يُلغي بونت الخصم بنقطة واحدة). الميسا المرافقة للبونت تُلغى معه: تُحتسب مرة واحدة فقط، للأخير. تتوقف السلسلة مع كل توزيع جديد: لا يمكن عمل بونت على ورقة وُضعت في التوزيع السابق (يمكن فقط أخذها بشكل عادي). الميسا: أن تأخذ الأوراق وتترك الطاولة فارغة ← نقطة واحدة.'],
       ['آخر ورقة للموزّع', 'يلعب الموزّع آخر ورقة. إذا لم يأخذ شيئاً، أو أخذ بالآس: 5 نقاط للخصم ويعيد التوزيع. إذا أخذ بالري: 5 نقاط إضافية لفريقه. وإلا ينتقل التوزيع إلى اللاعب الذي على اليمين. الأوراق الباقية على الطاولة يأخذها من قام بآخر أخذ.'],
       ['عدّ الأوراق', 'في نهاية الجولة، الفريق الذي جمع أكثر من 20 ورقة يربح الفارق (25 ورقة ← 5 نقاط).'],
-      ['النقاط والفوز', 'النقطة الواحدة = حصاة، 5 نقاط = عود. يُربح الشوط عند 20 نقطة (4 أعواد)، ويجب أن تكون النقطة الأخيرة بونت. تُربح المباراة بشوطين (40 نقطة).'],
+      ['النقاط والفوز', 'النقطة الواحدة = حصاة، 5 نقاط = عود. يُربح الشوط عند 20 نقطة (4 أعواد)، ويجب أن تكون النقطة الأخيرة بونت. إذا كان لدى الخصم ورقة بنفس القيمة، يمكنه الرد (بونت بـ5) وإلغاؤه؛ ثم يمكن للاعب الرد بـ10. يُربح الشوط عندما لا يرد أحد. تُربح المباراة بشوطين (40 نقطة).'],
     ],
   },
 };

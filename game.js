@@ -56,6 +56,7 @@ class RondaGame {
     this.piles = [0, 0];
     this.lastPlay = null;
     this.lastAction = null;
+    this.pendingWin = null;
     this.announces = {};
     this.drawCards = null;
     this.summary = null;
@@ -83,7 +84,7 @@ class RondaGame {
     const before = this.scores[team];
     let after = before + pts;
     let capped = false;
-    if (!bunt && after >= this.target) { after = this.target - 1; capped = true; }
+    if (!bunt && after >= this.target) { after = Math.max(before, this.target - 1); capped = true; }
     this.scores[team] = after;
     const cat = reason.cat;
     if (this.handPts) {
@@ -91,7 +92,7 @@ class RondaGame {
       if (capped) this.handPts[team].perdus = (this.handPts[team].perdus || 0) + (before + pts - after);
     }
     this.addLog('points', { team, pts, r: reason.key, rp: reason.p || {}, capped, after }, 'points', { team, pts, cat, big: pts >= 5 || bunt || cat === 'annonces' || cat === 'penalites' });
-    if (bunt && after >= this.target) this.winSet(team);
+    if (bunt && after >= this.target) this.pendingWin = team; // validé à la fin du coup (l'adversaire peut encore répondre)
   }
 
   // Bunt sur bunt : l'adversaire perd les points de son bunt (et de sa missa éventuelle)
@@ -110,6 +111,14 @@ class RondaGame {
       if (lost - m) hp.bunt = (hp.bunt || 0) - (lost - m);
     }
     this.addLog('cancel', { team: g.team, pts: lost, after, missa: !!g.missa }, 'penalty', { team: g.team, pts: -lost, cat: 'bunt', big: true });
+    if (this.pendingWin === g.team && this.scores[g.team] < this.target) this.pendingWin = null;
+  }
+
+  // Valide la victoire en attente : personne n'a répondu au bunt gagnant
+  settlePending() {
+    const t = this.pendingWin;
+    this.pendingWin = null;
+    if (t != null && this.scores[t] >= this.target && this.phase === 'play') this.winSet(t);
   }
 
   // ---------- déroulement ----------
@@ -283,13 +292,24 @@ class RondaGame {
       else this.addPoints(team, 10, { cat: 'bunt', key: 'bunt3' }, true);
       gain.bunt = this.scores[team] - before;
     }
-    if (this.phase !== 'play') return;
     if (took && this.table.length === 0) {
       const before = this.scores[team];
       this.addPoints(team, 1, { cat: 'missa', key: 'missa' });
       gain.missa = this.scores[team] - before;
     }
     this.lastPlay.gain = gain;
+
+    // Bunt gagnant : le joueur suivant peut encore répondre (5, puis 10) s'il a une carte de cette valeur
+    if (this.pendingWin != null) {
+      const nxt = this.next(seat);
+      const canAnswer = level > 0 && this.pendingWin === team && this.players[nxt].hand.some((c) => c.v === v);
+      if (canAnswer) {
+        this.addLog('pendingWin', { team, seat: nxt, v, pts: level >= 2 ? 10 : 5, target: this.target }, 'big', { big: true });
+      } else {
+        this.settlePending();
+        if (this.phase !== 'play') return;
+      }
+    }
     if (this.players.every((p) => p.hand.length === 0)) this.resolveAnnounces();
 
     if (lastCardOfHand) {
@@ -395,6 +415,7 @@ class RondaGame {
       drawCards: this.phase === 'draw' ? this.drawCards : null,
       summary: this.summary,
       winner: this.winner,
+      pendingWin: this.pendingWin ?? null,
       lastAction: this.lastAction,
       log: this.log.slice(-60),
     };

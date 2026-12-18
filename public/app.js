@@ -178,6 +178,7 @@ function logText(l, short) {
     case 'count': return t('log.count', { a: `${fullTeam(0)} ${p.a}`, b: `${fullTeam(1)} ${p.b}` });
     case 'setWon': return t('log.setWon', { team: fullTeam(p.team), set: p.set, s0: p.s0, s1: p.s1 });
     case 'gameWon': return t('log.gameWon', { team: fullTeam(p.team) });
+    case 'pendingWin': return t('log.pendingWin', { team: short ? shortTeam(p.team) : fullTeam(p.team), target: p.target, name: pn(p.seat), card: NAMES[p.v], pts: p.pts });
     case 'cancel': return t(p.missa ? 'log.cancelMissa' : 'log.cancel', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team) });
     case 'points': return t('log.points', { pts: p.pts, team: short ? shortTeam(p.team) : fullTeam(p.team), reason: reasonText(p.r, p.rp) })
       + (p.capped ? t('log.capped', { after: p.after }) : '');
@@ -287,6 +288,7 @@ function renderHome(err) {
     </div>
     <button id="create" style="width:100%">${t('home.create')}</button>
     <button id="vsbots" class="secondary" style="width:100%;margin-top:.6rem">${t('home.vsBots')}</button>
+    ${createOpts.numPlayers === 4 ? `<p class="help" style="text-align:center">${t('home.mixHint')}</p>` : ''}
     <div class="or">${t('home.or')}</div>`}
     <div class="row">
       <input id="code" maxlength="4" placeholder="${t('home.code')}" value="${esc(room)}" style="text-transform:uppercase;letter-spacing:.2em;text-align:center">
@@ -338,6 +340,7 @@ function renderLobby() {
       ${p ? `<b>${dispName(p)}</b>${p.connected ? '' : ` <small>${t('lobby.off')}</small>`}` : `<small>${t('lobby.free')}</small>`}
       ${teamLbl}
       ${!p ? `<button class="secondary" data-seat="${i}">${t('lobby.take')}</button>` : ''}
+      ${!p && S.host ? `<button class="secondary small" data-bot="${i}">${t('lobby.botHere')}</button>` : ''}
       ${p && p.bot && S.host ? `<button class="secondary small" data-unbot="${i}">${t('lobby.removeBot')}</button>` : ''}
     </div>`;
   }).join('');
@@ -352,6 +355,7 @@ function renderLobby() {
     <div class="links">${urls.map((u) => `<div><a href="${link(u)}">${link(u)}</a></div>`).join('')}</div>
     <div class="seats">${seats}<div style="grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;opacity:.6;font-size:2rem">🟩</div></div>
     ${N === 4 ? `<p class="help">${t('lobby.partners')}</p>` : ''}
+    ${S.host && !full ? `<p class="help">${t('lobby.mixHint')}</p>` : ''}
     ${S.host && !full ? `<p style="text-align:center"><button class="secondary" id="addbot">${t('lobby.addBot')}</button></p>` : ''}
     ${S.host ? `<button id="start" style="width:100%" ${full ? '' : 'disabled'}>${full ? t('lobby.start') : t('lobby.waiting', { n: S.players.filter(Boolean).length, N })}</button>`
       : `<p style="text-align:center">${full ? t('lobby.hostWill') : t('lobby.waiting', { n: S.players.filter(Boolean).length, N }) + '…'}</p>`}
@@ -362,6 +366,7 @@ function renderLobby() {
   document.querySelectorAll('[data-seat]').forEach((b) => b.onclick = () => act('seat', { seat: +b.dataset.seat }));
   const st = document.getElementById('start'); if (st) st.onclick = () => act('start');
   const ab = document.getElementById('addbot'); if (ab) ab.onclick = () => act('addBot');
+  document.querySelectorAll('[data-bot]').forEach((b) => b.onclick = () => act('addBot', { seat: +b.dataset.bot }));
   document.querySelectorAll('[data-unbot]').forEach((b) => b.onclick = () => act('removeBot', { seat: +b.dataset.unbot }));
   document.getElementById('leave').onclick = leave;
 }
@@ -452,7 +457,7 @@ function renderGame() {
   <div id="game">
     <div class="scorebar">
       ${scoreHTML(0)}
-      <div class="center-info">${t('g.set', { n: S.setNumber })}<br>${phaseTxt}<br>${S.deckCount === 0 && (S.phase === 'play' || S.phase === 'announce') ? `<span class="lastcards">${t('g.lastCards')}</span>` : `<span style="opacity:.8">${t('g.deck', { n: S.deckCount })}</span>`}<br>
+      <div class="center-info">${t('g.set', { n: S.setNumber })}<br>${phaseTxt}<br>${S.pendingWin != null && S.phase === 'play' ? `<span class="lastcards">${t('g.pending', { team: esc(shortTeam(S.pendingWin)) })}</span>` : S.deckCount === 0 && (S.phase === 'play' || S.phase === 'announce') ? `<span class="lastcards">${t('g.lastCards')}</span>` : `<span style="opacity:.8">${t('g.deck', { n: S.deckCount })}</span>`}<br>
         <a href="#" class="rulesbtn">${t('g.rules')}</a> · <a href="#" id="logbtn">${t('g.log')}</a> · <a href="#" id="leave">${t('g.leave')}</a><br>${langSelectHTML('mini')}</div>
       ${scoreHTML(1)}
     </div>

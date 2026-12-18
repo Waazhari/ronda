@@ -3,6 +3,11 @@
    Les noms des cartes (As, Sota, Caballo, Rey… de oros/copas/espadas/bastos) restent en espagnol. */
 window.I18N = {
   fr: {
+    "lobby.botHere": "🤖 Robot ici",
+    "lobby.mixHint": "Tu peux mélanger amis et robots : partage le lien, puis mets un robot sur les places qui restent libres.",
+    "home.mixHint": "À 4, tu peux mélanger amis et robots : crée la partie, puis ajoute des robots dans le salon.",
+    "log.pendingWin": "⚡ {team} atteint {target} avec un bunt ! {name} peut encore répondre avec un {card} (bunt à {pts}).",
+    "g.pending": "⚡ Réponse au bunt ?",
     "home.vsBots": "🤖 Jouer contre des robots",
     "lobby.addBot": "🤖 Ajouter un robot",
     "lobby.removeBot": "✕ Retirer",
@@ -70,6 +75,11 @@ window.I18N = {
   },
 
   en: {
+    "lobby.botHere": "🤖 Robot here",
+    "lobby.mixHint": "You can mix friends and robots: share the link, then put a robot on any seat still free.",
+    "home.mixHint": "With 4 players you can mix friends and robots: create the game, then add robots in the lobby.",
+    "log.pendingWin": "⚡ {team} reaches {target} with a bunt! {name} can still answer with a {card} ({pts}-point bunt).",
+    "g.pending": "⚡ Answer the bunt?",
     "home.vsBots": "🤖 Play against robots",
     "lobby.addBot": "🤖 Add a robot",
     "lobby.removeBot": "✕ Remove",
@@ -137,6 +147,11 @@ window.I18N = {
   },
 
   ro: {
+    "lobby.botHere": "🤖 Robot aici",
+    "lobby.mixHint": "Poți amesteca prieteni și roboți: trimite linkul, apoi pune un robot pe locurile rămase libere.",
+    "home.mixHint": "La 4 jucători poți amesteca prieteni și roboți: creează partida, apoi adaugă roboți în sală.",
+    "log.pendingWin": "⚡ {team} ajunge la {target} cu un bunt! {name} mai poate răspunde cu un {card} (bunt de {pts}).",
+    "g.pending": "⚡ Răspunzi la bunt?",
     "home.vsBots": "🤖 Joacă împotriva roboților",
     "lobby.addBot": "🤖 Adaugă un robot",
     "lobby.removeBot": "✕ Scoate",
@@ -204,6 +219,11 @@ window.I18N = {
   },
 
   ar: {
+    "lobby.botHere": "🤖 روبوت هنا",
+    "lobby.mixHint": "يمكنك الجمع بين الأصدقاء والروبوتات: أرسل الرابط، ثم ضع روبوتًا في الأماكن التي بقيت فارغة.",
+    "home.mixHint": "في لعبة الأربعة يمكنك الجمع بين الأصدقاء والروبوتات: أنشئ المباراة، ثم أضف الروبوتات في قاعة الانتظار.",
+    "log.pendingWin": "⚡ {team} يصل إلى {target} ببونت! لا يزال بإمكان {name} الرد بـ {card} (بونت بـ {pts}).",
+    "g.pending": "⚡ الرد على البونت؟",
     "home.vsBots": "🤖 العب ضد الروبوتات",
     "lobby.addBot": "🤖 أضف روبوتًا",
     "lobby.removeBot": "✕ إزالة",

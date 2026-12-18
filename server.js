@@ -50,9 +50,9 @@ function broadcast(room) {
 
 // ---------------- robots ----------------
 const BOT_LINES = { bunt: ['⚡😎', 'Bunt !', '⚡⚡', '😏'], missa: ['🧹', '🧹😄'], lost: ['😤', '😅', '🙄'] };
-function addBot(room) {
+function addBot(room, at) {
   const g = room.game;
-  const seat = g.players.findIndex((p) => !p);
+  const seat = at != null && at >= 0 && at < g.numPlayers && !g.players[at] ? at : g.players.findIndex((p) => !p);
   if (g.phase !== 'lobby' || seat < 0) throw new Error('e.full');
   let n = 1;
   while (g.players.some((p) => p && p.name === `Robot ${n}`)) n++;
@@ -250,7 +250,7 @@ async function api(req, res, url) {
           break;
         case 'addBot':
           if (room.host !== body.token) throw new Error('e.hostOnly');
-          addBot(room);
+          addBot(room, body.seat != null ? Number(body.seat) : null);
           break;
         case 'removeBot': {
           const s = Number(body.seat);

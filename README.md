@@ -50,7 +50,7 @@ Un ordinateur sert de **serveur**, chaque ami joue depuis le **navigateur de son
 
 **Comptage** : l'équipe qui a plus de 20 cartes marque l'excédent (25 cartes contre 15 → 5 pts).
 
-**Score** : 1 pt = caillou, 5 pts = bâtonnet. Un **set** se gagne à 20 points (4 bâtonnets) et **le point final doit être un bunt** : les autres points ne peuvent pas dépasser 19. La **partie** se gagne en 2 sets (= 40 points). Ces deux valeurs sont réglables à la création.
+**Score** : 1 pt = caillou, 5 pts = bâtonnet. Un **set** se gagne à 20 points (4 bâtonnets) et **le point final doit être un bunt** : les autres points ne peuvent pas dépasser 19. Le bunt gagnant n'est validé qu'à la fin de la chaîne : si le joueur suivant a une carte de la même valeur, il peut répondre (bunt à 5) et annuler ce bunt, puis le premier peut répondre avec un 10. Le set est gagné quand plus personne ne répond (ou ne peut répondre). La **partie** se gagne en 2 sets (= 40 points). Ces deux valeurs sont réglables à la création.
 
 ### Choix d'interprétation
 Quelques points du règlement étaient ouverts ; voici ce qui a été retenu (facile à changer dans `game.js`) :
@@ -80,7 +80,7 @@ Le jeu ne suggère aucune carte : chacun joue ce qu'il veut.
 ## Robots
 
 - **Jouer contre des robots** (accueil) : la partie démarre tout de suite, les autres places sont prises par des robots. À 4 joueurs, ton coéquipier est aussi un robot.
-- Dans le salon, l'hôte peut **ajouter un robot** sur une place libre, ou le **retirer**. On peut mélanger amis et robots.
+- Dans le salon, l'hôte peut mettre un **robot sur n'importe quelle place libre** (bouton « 🤖 Robot ici »), ou le **retirer**. À 4, on peut donc mélanger amis et robots, par exemple 2 amis + 2 robots, ou toi et un ami contre 2 robots.
 - Le robot annonce toujours la vérité. Il cherche les bunts, les missas et les plus grosses prises, et évite de perdre sa dernière carte de donneur. Il attend la fin des animations avant de jouer.
 - Quand le donneur est un robot, n'importe quel joueur peut lancer la distribution suivante.
 

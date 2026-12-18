@@ -91,7 +91,43 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
 }
 { // plafond : le dernier point doit être un bunt
   const g = setup(2); g.scores = [19, 0]; g.phase = 'play'; g.addPoints(0, 3, { cat: 'missa', key: 'missa' }); assert.strictEqual(g.scores[0], 19);
-  g.addPoints(0, 1, { cat: 'bunt', key: 'bunt1' }, true); assert.strictEqual(g.phase, 'setEnd'); assert.deepStrictEqual(g.setsWon, [1, 0]);
+  g.addPoints(0, 1, { cat: 'bunt', key: 'bunt1' }, true); assert.strictEqual(g.pendingWin, 0);
+  g.settlePending(); assert.strictEqual(g.phase, 'setEnd'); assert.deepStrictEqual(g.setsWon, [1, 0]);
+}
+// --- fin de set : le bunt gagnant laisse l'adversaire répondre ---
+function endgame(h0, h1) {
+  const g = setup(2); g.phase = 'play'; g.dealer = 0; g.turn = 1; g.deck = [C(1,'x'), C(2,'x'), C(3,'x'), C(4,'x'), C(6,'x'), C(7,'x'), C(10,'x'), C(11,'x')];
+  g.handPts = [{}, {}]; g.scores = [19, 0]; g.table = [C(12)];
+  g.players[0].hand = h0; g.players[1].hand = h1;
+  return g;
+}
+{ // l'adversaire a le 5 : il peut répondre → bunt à 5, le bunt gagnant est annulé ; puis le 10 fait gagner
+  const g = endgame([C(5,'copas'), C(5,'bastos'), C(1)], [C(5), C(5,'espadas'), C(2)]);
+  g.play(1, '5-oros');               // posé
+  g.play(0, '5-copas');              // bunt → 20, mais Sara a encore un 5
+  assert.strictEqual(g.phase, 'play'); assert.strictEqual(g.pendingWin, 0); assert.strictEqual(g.scores[0], 20);
+  assert.ok(g.log.some((l) => l.key === 'pendingWin' && l.p.seat === 1 && l.p.pts === 5));
+  g.play(1, '5-espadas');            // répond : +5, Karim perd son bunt
+  assert.strictEqual(g.phase, 'play'); assert.strictEqual(g.pendingWin, null); assert.deepStrictEqual(g.scores, [19, 5]);
+  g.play(0, '5-bastos');             // 10 : Sara n'a plus de 5 → set gagné
+  assert.strictEqual(g.phase, 'setEnd'); assert.strictEqual(g.winner, 0); assert.deepStrictEqual(g.scores, [29, 0]);
+}
+{ // l'adversaire a le 5 mais joue autre chose → le set est gagné
+  const g = endgame([C(5,'copas'), C(1), C(2)], [C(5), C(5,'espadas'), C(3)]);
+  g.play(1, '5-oros'); g.play(0, '5-copas');
+  assert.strictEqual(g.phase, 'play');
+  g.play(1, '3-oros');
+  assert.strictEqual(g.phase, 'setEnd'); assert.strictEqual(g.winner, 0);
+}
+{ // l'adversaire n'a pas de 5 → gagné tout de suite
+  const g = endgame([C(5,'copas'), C(1), C(2)], [C(5), C(3), C(4)]);
+  g.play(1, '5-oros'); g.play(0, '5-copas');
+  assert.strictEqual(g.phase, 'setEnd'); assert.strictEqual(g.winner, 0); assert.strictEqual(g.scores[0], 20);
+}
+{ // la missa jouée avec le bunt gagnant ne fait pas redescendre le score
+  const g = endgame([C(5,'copas'), C(1), C(2)], [C(5), C(5,'espadas'), C(4)]);
+  g.table = []; g.play(1, '5-oros'); g.play(0, '5-copas');
+  assert.strictEqual(g.scores[0], 20); assert.strictEqual(g.pendingWin, 0);
 }
 
 { // le reste du tapis va au joueur du dernier pli
@@ -108,7 +144,7 @@ const C = (v, s = 'oros') => ({ v, s, id: `${v}-${s}` });
   assert.deepStrictEqual(g.piles, [4, 0]);
 }
 // tout message du journal est un code + paramètres (traduit sur chaque téléphone)
-const KNOWN = ['start','draw','dealer','newHand','deal','lastDeal','announces','noAnnounce','forgot','false','reveal','play','dealerNone','dealerAs','lastTrick','count','setWon','gameWon','newGame','points','cancel'];
+const KNOWN = ['start','draw','dealer','newHand','deal','lastDeal','announces','noAnnounce','forgot','false','reveal','play','dealerNone','dealerAs','lastTrick','count','setWon','gameWon','newGame','points','cancel','pendingWin'];
 // --- simulations aléatoires ---
 let games = 0, hands = 0; const botWins = { 2: [0, 0], 4: [0, 0] };
 for (const n of [2, 4]) for (let t = 0; t < 300; t++) {
